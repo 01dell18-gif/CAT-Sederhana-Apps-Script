@@ -1,0 +1,213 @@
+<script>
+  let activeQuestionType = 'PG';
+
+  window.onDashboardDataLoaded = function () {
+    renderQuestionsUI();
+  };
+
+  function selectQuestionType(type) {
+    activeQuestionType = type;
+    document.querySelectorAll('.pill-tab[data-qtype]').forEach(btn => {
+      btn.classList.toggle('active', btn.dataset.qtype === type);
+    });
+    resetQuestionForm();
+    renderQuestionsUI();
+  }
+
+  function renderQuestionsUI() {
+    const qObj = dashboardData.questions || { PG: [], PGK: [], BS: [] };
+    document.getElementById('count-pg').textContent = (qObj.PG || []).length;
+    document.getElementById('count-pgk').textContent = (qObj.PGK || []).length;
+    document.getElementById('count-bs').textContent = (qObj.BS || []).length;
+
+    const labels = {
+      PG: 'Pilihan Ganda (Soal1)',
+      PGK: 'Pilihan Ganda Kompleks (Soal2)',
+      BS: 'Benar / Salah (Soal3)'
+    };
+    document.getElementById('q-list-label').textContent = labels[activeQuestionType];
+
+    const isEdit = document.getElementById('q-edit-row').value !== '';
+    document.getElementById('q-form-title').innerHTML = isEdit
+      ? `<i data-lucide="pencil"></i> Edit Soal ${labels[activeQuestionType]}`
+      : `<i data-lucide="plus-circle"></i> Tambah Soal ${labels[activeQuestionType]}`;
+
+    const isBS = activeQuestionType === 'BS';
+    document.getElementById('q-options-wrapper').classList.toggle('hidden', isBS);
+    document.getElementById('q-answer-pg').classList.toggle('hidden', activeQuestionType !== 'PG');
+    document.getElementById('q-answer-pgk').classList.toggle('hidden', activeQuestionType !== 'PGK');
+    document.getElementById('q-answer-bs').classList.toggle('hidden', activeQuestionType !== 'BS');
+    document.getElementById('q-col-options').classList.toggle('hidden', isBS);
+
+    renderQuestionsTable();
+    refreshIcons();
+  }
+
+  function updateQuestionPreview() {
+    const text = document.getElementById('q-text').value;
+    const previewEl = document.getElementById('q-image-preview');
+    if (/https?:\/\/[^\s<]+/i.test(text)) {
+      previewEl.innerHTML = `<div style="margin-top:8px;font-size:0.76rem;color:var(--text-muted);">Pratinjau Soal:</div>${renderTextWithImages(text)}`;
+    } else {
+      previewEl.innerHTML = '';
+    }
+  }
+
+  function resetQuestionForm() {
+    document.getElementById('q-edit-row').value = '';
+    document.getElementById('q-text').value = '';
+    ['a', 'b', 'c', 'd', 'e'].forEach(k => {
+      document.getElementById(`q-opt-${k}`).value = '';
+    });
+    document.querySelectorAll('input[name="ans-pg"]').forEach(r => r.checked = false);
+    document.querySelectorAll('input[name="ans-pgk"]').forEach(c => c.checked = false);
+    document.querySelectorAll('input[name="ans-bs"]').forEach(r => r.checked = false);
+    document.getElementById('q-image-preview').innerHTML = '';
+    document.getElementById('btn-cancel-edit-q').classList.add('hidden');
+    document.getElementById('btn-save-q').innerHTML = '<i data-lucide="save"></i> Simpan Soal';
+    renderQuestionsUI();
+  }
+
+  function editQuestion(type, rowIndex) {
+    const list = (dashboardData.questions && dashboardData.questions[type]) || [];
+    const item = list.find(q => q.rowIndex === rowIndex);
+    if (!item) return;
+
+    activeQuestionType = type;
+    document.querySelectorAll('.pill-tab[data-qtype]').forEach(btn => {
+      btn.classList.toggle('active', btn.dataset.qtype === type);
+    });
+
+    document.getElementById('q-edit-row').value = String(item.rowIndex);
+    document.getElementById('q-text').value = item.question;
+    document.getElementById('q-opt-a').value = item.A || '';
+    document.getElementById('q-opt-b').value = item.B || '';
+    document.getElementById('q-opt-c').value = item.C || '';
+    document.getElementById('q-opt-d').value = item.D || '';
+    document.getElementById('q-opt-e').value = item.E || '';
+
+    document.querySelectorAll('input[name="ans-pg"]').forEach(r => r.checked = (r.value === item.answer));
+    const pgkSelected = String(item.answer || '').split(',').map(s => s.trim().toUpperCase());
+    document.querySelectorAll('input[name="ans-pgk"]').forEach(c => c.checked = pgkSelected.includes(c.value));
+    document.querySelectorAll('input[name="ans-bs"]').forEach(r => r.checked = (r.value === item.answer));
+
+    document.getElementById('btn-cancel-edit-q').classList.remove('hidden');
+    document.getElementById('btn-save-q').innerHTML = '<i data-lucide="save"></i> Perbarui Soal';
+    updateQuestionPreview();
+    renderQuestionsUI();
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+
+  function handleSaveQuestion(e) {
+    e.preventDefault();
+    const rowIndexStr = document.getElementById('q-edit-row').value;
+    const isEdit = rowIndexStr !== '';
+    const qText = document.getElementById('q-text').value.trim();
+    if (!qText) {
+      showToast('Teks pertanyaan wajib diisi.', 'error');
+      return;
+    }
+
+    let answer = '';
+    if (activeQuestionType === 'PG') {
+      const checked = document.querySelector('input[name="ans-pg"]:checked');
+      if (!checked) { showToast('Pilih satu kunci jawaban (A-E).', 'error'); return; }
+      answer = checked.value;
+    } else if (activeQuestionType === 'PGK') {
+      const checked = [...document.querySelectorAll('input[name="ans-pgk"]:checked')].map(c => c.value);
+      if (checked.length === 0) { showToast('Pilih minimal satu kunci jawaban PGK.', 'error'); return; }
+      answer = checked.join(', ');
+    } else {
+      const checked = document.querySelector('input[name="ans-bs"]:checked');
+      if (!checked) { showToast('Pilih kunci jawaban BENAR atau SALAH.', 'error'); return; }
+      answer = checked.value;
+    }
+
+    const payload = {
+      rowIndex: isEdit ? Number(rowIndexStr) : null,
+      type: activeQuestionType,
+      question: qText,
+      A: document.getElementById('q-opt-a').value.trim(),
+      B: document.getElementById('q-opt-b').value.trim(),
+      C: document.getElementById('q-opt-c').value.trim(),
+      D: document.getElementById('q-opt-d').value.trim(),
+      E: document.getElementById('q-opt-e').value.trim(),
+      answer: answer
+    };
+
+    if (activeQuestionType !== 'BS' && (!payload.A || !payload.B)) {
+      showToast('Opsi A dan Opsi B wajib diisi.', 'error');
+      return;
+    }
+
+    const btn = document.getElementById('btn-save-q');
+    btn.disabled = true;
+
+    const runner = google.script.run
+      .withSuccessHandler(res => {
+        btn.disabled = false;
+        showToast(res.message || 'Soal berhasil disimpan.', 'success');
+        resetQuestionForm();
+        loadDashboardData(true);
+      })
+      .withFailureHandler(err => {
+        btn.disabled = false;
+        showToast(err && err.message ? err.message : 'Gagal menyimpan soal.', 'error');
+      });
+
+    if (isEdit) {
+      runner.adminUpdateQuestion(adminPass, payload);
+    } else {
+      runner.adminAddQuestion(adminPass, payload);
+    }
+  }
+
+  function deleteQuestion(type, rowIndex) {
+    if (!confirm('Hapus soal ini dari Google Spreadsheet?')) return;
+    google.script.run
+      .withSuccessHandler(res => {
+        showToast(res.message || 'Soal dihapus.', 'success');
+        loadDashboardData(true);
+      })
+      .withFailureHandler(err => {
+        showToast(err && err.message ? err.message : 'Gagal menghapus soal.', 'error');
+      })
+      .adminDeleteQuestion(adminPass, type, rowIndex);
+  }
+
+  function renderQuestionsTable() {
+    const list = (dashboardData.questions && dashboardData.questions[activeQuestionType]) || [];
+    const search = document.getElementById('q-search').value.trim().toLowerCase();
+    const filtered = list.filter(q => !search || q.question.toLowerCase().includes(search));
+    const isBS = activeQuestionType === 'BS';
+    const tbody = document.getElementById('q-table-body');
+
+    if (filtered.length === 0) {
+      tbody.innerHTML = `<tr><td colspan="${isBS ? 4 : 5}" style="text-align:center;color:var(--text-muted);padding:24px;">Belum ada soal untuk kategori ini.</td></tr>`;
+      return;
+    }
+
+    tbody.innerHTML = filtered.map((q, idx) => {
+      const optsHtml = isBS ? '' : `
+        <td style="font-size:0.82rem;line-height:1.5;">
+          ${['A', 'B', 'C', 'D', 'E'].map(k => q[k] ? `<div><strong>${k}.</strong> ${renderTextWithImages(q[k])}</div>` : '').join('')}
+        </td>`;
+
+      return `
+        <tr>
+          <td class="tabular">${idx + 1}</td>
+          <td style="max-width:420px;line-height:1.5;">${renderTextWithImages(q.question)}</td>
+          ${optsHtml}
+          <td><span class="badge badge-success">${escapeHtml(q.answer)}</span></td>
+          <td>
+            <div style="display:flex;gap:6px;">
+              <button class="btn btn-outline btn-sm" onclick="editQuestion('${q.type}', ${q.rowIndex})"><i data-lucide="pencil"></i> Edit</button>
+              <button class="btn btn-danger btn-sm" onclick="deleteQuestion('${q.type}', ${q.rowIndex})"><i data-lucide="trash-2"></i></button>
+            </div>
+          </td>
+        </tr>
+      `;
+    }).join('');
+    refreshIcons();
+  }
+</script>

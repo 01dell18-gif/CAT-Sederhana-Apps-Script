@@ -298,7 +298,7 @@ Agar aplikasi tidak error sebelum ada perubahan kode:
 - [ ] **Pindahkan kunci jawaban & penilaian ke server**: Jangan kirim `answer` ke client; simpan atau rekonstruksi pemetaan soal+opsi teracak (mis. menggunakan `CacheService` per sesi/token ujian atau seed terenkripsi) lalu hitung skor murni di `Code.gs`.
 - [x] **Tambahkan `LockService.getScriptLock()` pada `submitAnswers()`** untuk mencegah bentrok penulisan Spreadsheet saat banyak murid submit bersamaan *(sudah diterapkan pada v3.1, sekaligus guard `totalQuestions > 0`)*.
 - [ ] **Tambahkan `.withFailureHandler()`** pada semua `google.script.run` (khususnya `submitAnswers()` dengan tombol *Coba Kirim Ulang* agar jawaban murid tidak hilang saat koneksi terputus).
-- [ ] **Perbaiki typo HTML** `**ke-4 kalinya**` di `Index.html` baris 174 menjadi `<strong>ke-4 kalinya</strong>` serta guard `totalQuestions > 0` sebelum membagi di `Code.gs`.
+- [x] **Perbaiki typo HTML** `**ke-4 kalinya**` di `Index.html` menjadi `<strong>ke-4 kalinya</strong>` *(sudah diperbaiki pada v3.2)* serta guard `totalQuestions > 0` sebelum membagi di `Code.gs`.
 
 #### Prioritas P1 — Penting (Integritas Ujian & UX)
 - [ ] **Proteksi ujian ganda**: Cek di `Jawaban-Murid` apakah kombinasi `Nama Murid + Kelas` sudah pernah submit sebelum mengizinkan masuk ujian.
@@ -348,4 +348,59 @@ Agar aplikasi tidak error sebelum ada perubahan kode:
 ### C. Repositori GitHub
 - **URL Repositori:** `https://github.com/01dell18-gif/CAT-Sederhana-Apps-Script.git`
 - **Branch Utama:** `main`
-- **File yang Dikelola:** `Code.gs`, `Index.html`, `Admin.html`, `Catatan.md`, serta file eksisting repo (`README.md`, `Fitur & Petunjuk`).
+- **File yang Dikelola:** 14 file proyek Apps Script (`Code.gs`, `Index.html`, `IndexCss.html`, `IndexJs.html`, `AdminCss.html`, `AdminCommonJs.html`, `AdminMonitoring.html`, `AdminMonitoringJs.html`, `AdminSoal.html`, `AdminSoalJs.html`, `AdminMurid.html`, `AdminMuridJs.html`, `AdminCetak.html`, `AdminCetakJs.html`), `Catatan.md`, serta file eksisting repo (`README.md`, `Fitur & Petunjuk`).
+
+---
+
+## 9. Pembaruan Versi `v3.2` — Arsitektur Modular (CSS/JS Terpisah), Multi-File Admin & UI Minimalism
+
+### A. Tujuan Pembaruan
+1. **Pemisahan CSS & JavaScript** dari markup HTML melalui fungsi `include(filename)` di [`Code.gs`](file:///d:/Downloads/Share-DKV%20F/COBA/3.%20CAT%20Sederhana/Code.gs) agar lebih mudah diperiksa dan di-debug per bagian.
+2. **Pemecahan Menu Dashboard Admin ke File HTML Penuh Tersendiri** (`<!DOCTYPE html>...</html>`) yang tetap terhubung melalui tautan `<?= appUrl ?>?page=...` (`target="_top"`) serta berbagi sesi login aman (`sessionStorage` + `localStorage` TTL 4 jam).
+3. **Desain UI/UX Minimalism**: Tampilan monokrom bersih (`#fafafa` / `#ffffff`), garis tipis `1px solid #e5e7eb`, tombol charcoal `#111827`, tipografi `Inter` dengan `tabular-nums`, dan badge pastel lembut hanya untuk status semantik.
+
+### B. Peta 14 File Proyek Apps Script
+| File | Jenis | Peran / Rute |
+|---|---|---|
+| [`Code.gs`](file:///d:/Downloads/Share-DKV%20F/COBA/3.%20CAT%20Sederhana/Code.gs) | Backend `.gs` | `include(filename)`, router `doGet(e)` (`Index`, `AdminMonitoring`, `AdminSoal`, `AdminMurid`, `AdminCetak`), API siswa & API Admin |
+| [`Index.html`](file:///d:/Downloads/Share-DKV%20F/COBA/3.%20CAT%20Sederhana/Index.html) | Full HTML | Halaman ujian murid (`.../exec`) |
+| [`IndexCss.html`](file:///d:/Downloads/Share-DKV%20F/COBA/3.%20CAT%20Sederhana/IndexCss.html) | CSS (`<style>`) | Stylesheet halaman ujian murid |
+| [`IndexJs.html`](file:///d:/Downloads/Share-DKV%20F/COBA/3.%20CAT%20Sederhana/IndexJs.html) | JS (`<script>`) | Logika ujian murid & anti-curang |
+| [`AdminCss.html`](file:///d:/Downloads/Share-DKV%20F/COBA/3.%20CAT%20Sederhana/AdminCss.html) | CSS (`<style>`) | Stylesheet Minimalism bersama untuk seluruh halaman Admin + `@media print` |
+| [`AdminCommonJs.html`](file:///d:/Downloads/Share-DKV%20F/COBA/3.%20CAT%20Sederhana/AdminCommonJs.html) | JS (`<script>`) | Autentikasi, sesi lintas menu, `loadDashboardData`, modal detail/cetak lembar jawaban, ganti password, helper UI |
+| [`AdminMonitoring.html`](file:///d:/Downloads/Share-DKV%20F/COBA/3.%20CAT%20Sederhana/AdminMonitoring.html) | Full HTML | Menu Monitoring Ujian (`?page=admin` & `?page=admin-monitoring`) |
+| [`AdminMonitoringJs.html`](file:///d:/Downloads/Share-DKV%20F/COBA/3.%20CAT%20Sederhana/AdminMonitoringJs.html) | JS (`<script>`) | Statistik, progress bar, filter & tabel monitoring, auto-refresh 15 detik |
+| [`AdminSoal.html`](file:///d:/Downloads/Share-DKV%20F/COBA/3.%20CAT%20Sederhana/AdminSoal.html) | Full HTML | Menu Tambah & Kelola Soal (`?page=admin-soal`) |
+| [`AdminSoalJs.html`](file:///d:/Downloads/Share-DKV%20F/COBA/3.%20CAT%20Sederhana/AdminSoalJs.html) | JS (`<script>`) | CRUD soal PG (`Soal1`), PGK (`Soal2`), BS (`Soal3`) + pratinjau gambar |
+| [`AdminMurid.html`](file:///d:/Downloads/Share-DKV%20F/COBA/3.%20CAT%20Sederhana/AdminMurid.html) | Full HTML | Menu Data Murid (`?page=admin-murid`) |
+| [`AdminMuridJs.html`](file:///d:/Downloads/Share-DKV%20F/COBA/3.%20CAT%20Sederhana/AdminMuridJs.html) | JS (`<script>`) | Tambah satuan, bulk import, edit & hapus murid |
+| [`AdminCetak.html`](file:///d:/Downloads/Share-DKV%20F/COBA/3.%20CAT%20Sederhana/AdminCetak.html) | Full HTML | Menu Cetak Hasil Jawaban (`?page=admin-cetak`) |
+| [`AdminCetakJs.html`](file:///d:/Downloads/Share-DKV%20F/COBA/3.%20CAT%20Sederhana/AdminCetakJs.html) | JS (`<script>`) | Tabel hasil, cetak rekap nilai A4, export CSV |
+
+---
+
+## 10. Pembaruan Versi `v3.3` — Sheet Database `Admin` Terpisah & Alur Push via `clasp`
+
+### A. Pemisahan Password Admin ke Sheet `Admin`
+Agar Password Admin **benar-benar terpisah** dari Password Ujian Murid (`Pengaturan!B2`) dan dapat dilihat/dikelola langsung di Google Spreadsheet `Coba CAT`:
+- Ditambahkan tab database khusus bernama **`Admin`** dengan struktur kolom:
+  | Kolom | Header | Nilai Default Baris 2 | Keterangan |
+  |---|---|---|---|
+  | `A` | `Role` | `Admin Utama` | Label peran admin |
+  | `B` | `Password Admin` | `admin123` | Format teks (`@`), dapat berisi lebih dari 1 baris admin (`B2:B`) |
+  | `C` | `Keterangan` | `Password login dashboard ?page=admin (terpisah dari password ujian murid)` | Catatan fungsi |
+- Sheet `Admin` dibuat otomatis oleh `ensureAdminSheet_(ss)` saat `?page=admin` pertama kali diakses atau saat `setupDatabaseSheets()` dijalankan.
+- Fungsi `verifyAdminPassword_(adminPass)` mencocokkan password terhadap `Admin!B2:B`, dan menu **Ganti Password** (`adminChangePassword`) memperbarui sel pada baris admin yang sedang dipakai di sheet `Admin` (menggunakan `LockService.getScriptLock()`).
+- Sheet `Admin` juga dilindungi pada daftar `systemSheets` di `adminDeleteResult()` agar tidak pernah terhapus sebagai sheet siswa.
+
+### B. Alur Push & Deploy Cepat via `clasp`
+Workspace kini dilengkapi konfigurasi `clasp`:
+- [`.clasp.json`](file:///d:/Downloads/Share-DKV%20F/COBA/3.%20CAT%20Sederhana/.clasp.json) — mengarah ke Script ID `1zaYj04J3JX23UJzpRUVSnl05-cJsYG_pJUmKITVwobTiqM-Dp8VAYzHO`
+- [`appsscript.json`](file:///d:/Downloads/Share-DKV%20F/COBA/3.%20CAT%20Sederhana/appsscript.json) — manifes runtime `V8`, timezone `Asia/Singapore`, Web App `USER_DEPLOYING` & `ANYONE_ANONYMOUS`
+- [`.claspignore`](file:///d:/Downloads/Share-DKV%20F/COBA/3.%20CAT%20Sederhana/.claspignore) — menyaring agar hanya 15 file proyek Apps Script yang terunggah (mengabaikan `.git`, `Catatan.md`, `README.md`, `Fitur & Petunjuk`)
+
+Perintah standar update & deploy dari PowerShell:
+```powershell
+cmd.exe /c npx @google/clasp push -f
+cmd.exe /c npx @google/clasp deploy -i AKfycbzmcrccT64CmDy5hcSJB_vcCN4BhNQuHwEcwceNqDz5IoFSIh_UtaYzX27N8-qT3MBvQw -d "Deskripsi versi baru"
+```

@@ -1,0 +1,159 @@
+<script>
+  let autoRefreshTimer = null;
+
+  window.onDashboardDataLoaded = function () {
+    populateClassSelect('mon-class-filter');
+    renderMonitoring();
+  };
+
+  window.onAdminLogout = function () {
+    stopAutoRefresh();
+  };
+
+  function renderMonitoring() {
+    const students = dashboardData.students || [];
+    const results = dashboardData.results || [];
+    const resultMap = buildResultLookup();
+
+    const merged = [];
+    const matchedKeys = new Set();
+
+    students.forEach(st => {
+      const key = `${st.name.toLowerCase()}||${st.kelas.toLowerCase()}`;
+      const res = resultMap.get(key) || null;
+      if (res) matchedKeys.add(key);
+      merged.push({
+        name: st.name,
+        kelas: st.kelas,
+        done: !!res,
+        result: res
+      });
+    });
+
+    results.forEach(r => {
+      const key = `${r.studentName.toLowerCase()}||${r.studentClass.toLowerCase()}`;
+      if (!matchedKeys.has(key)) {
+        merged.push({
+          name: r.studentName,
+          kelas: r.studentClass,
+          done: true,
+          result: r,
+          unlisted: true
+        });
+      }
+    });
+
+    const totalStudents = students.length;
+    const doneStudentsCount = merged.filter(m => m.done && !m.unlisted).length;
+    const pendingCount = Math.max(0, totalStudents - doneStudentsCount);
+    const cheatCount = results.filter(r => isCheatFlagged(r.cheatStatus)).length;
+    const avgScore = results.length > 0
+      ? (results.reduce((acc, r) => acc + Number(r.finalScore || 0), 0) / results.length).toFixed(1)
+      : '0';
+
+    const pct = totalStudents > 0 ? Math.round((doneStudentsCount / totalStudents) * 100) : 0;
+    document.getElementById('progress-fill').style.width = `${pct}%`;
+    document.getElementById('progress-text').textContent = `${doneStudentsCount}/${totalStudents} Murid (${pct}%)`;
+
+    document.getElementById('monitoring-stats').innerHTML = `
+      <div class="stat-card">
+        <div class="stat-label">Total Murid</div>
+        <div class="stat-value">${totalStudents}</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">Sudah Selesai</div>
+        <div class="stat-value is-success">${results.length}</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">Belum Selesai</div>
+        <div class="stat-value is-warning">${pendingCount}</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">Rata-rata Nilai</div>
+        <div class="stat-value">${avgScore}</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">Pelanggaran</div>
+        <div class="stat-value is-danger">${cheatCount}</div>
+      </div>
+    `;
+
+    const search = document.getElementById('mon-search').value.trim().toLowerCase();
+    const cls = document.getElementById('mon-class-filter').value;
+    const status = document.getElementById('mon-status-filter').value;
+
+    const filtered = merged.filter(item => {
+      if (search && !item.name.toLowerCase().includes(search)) return false;
+      if (cls && item.kelas !== cls) return false;
+      if (status === 'done' && !item.done) return false;
+      if (status === 'pending' && item.done) return false;
+      if (status === 'cheat' && (!item.done || !isCheatFlagged(item.result.cheatStatus))) return false;
+      return true;
+    });
+
+    const tbody = document.getElementById('mon-table-body');
+    if (filtered.length === 0) {
+      tbody.innerHTML = '<tr><td colspan="9" style="text-align:center;color:var(--text-muted);padding:24px;">Tidak ada data yang cocok dengan filter.</td></tr>';
+      refreshIcons();
+      return;
+    }
+
+    tbody.innerHTML = filtered.map((item, idx) => {
+      const r = item.result;
+      const statusBadge = item.done
+        ? '<span class="badge badge-success">Sudah Selesai</span>'
+        : '<span class="badge badge-warning">Belum Selesai</span>';
+      const cheatBadge = r
+        ? (isCheatFlagged(r.cheatStatus)
+            ? `<span class="badge badge-danger">${escapeHtml(r.cheatStatus)}</span>`
+            : `<span class="badge badge-info">${escapeHtml(r.cheatStatus || 'Selesai Normal')}</span>`)
+        : '<span class="badge badge-muted">-</span>';
+
+      const actions = r
+        ? `<div style="display:flex;gap:6px;flex-wrap:wrap;">
+             <button class="btn btn-outline btn-sm" onclick="openStudentDetailByResult(${r.rowIndex})"><i data-lucide="eye"></i> Detail</button>
+             <button class="btn btn-danger btn-sm" onclick="confirmDeleteResult(${r.rowIndex})"><i data-lucide="trash-2"></i></button>
+           </div>`
+        : '<span style="color:var(--text-muted);font-size:0.8rem;">Menunggu</span>';
+
+      return `
+        <tr>
+          <td class="tabular">${idx + 1}</td>
+          <td><strong>${escapeHtml(item.name)}</strong>${item.unlisted ? ' <span class="badge badge-muted">Di luar daftar</span>' : ''}</td>
+          <td>${escapeHtml(item.kelas)}</td>
+          <td>${statusBadge}</td>
+          <td class="tabular">${r ? escapeHtml(r.timestamp) : '-'}</td>
+          <td class="tabular">${r ? `${r.correctCount} / ${r.totalQuestions}` : '-'}</td>
+          <td class="tabular"><strong>${r ? r.finalScore : '-'}</strong></td>
+          <td>${cheatBadge}</td>
+          <td>${actions}</td>
+        </tr>
+      `;
+    }).join('');
+
+    refreshIcons();
+  }
+
+  function toggleAutoRefresh() {
+    const enabled = document.getElementById('auto-refresh-toggle').checked;
+    if (enabled) {
+      stopAutoRefresh();
+      autoRefreshTimer = setInterval(() => {
+        if (adminPass) {
+          loadDashboardData(true);
+        }
+      }, 15000);
+      showToast('Auto-refresh monitoring aktif setiap 15 detik.');
+    } else {
+      stopAutoRefresh();
+      showToast('Auto-refresh monitoring dimatikan.');
+    }
+  }
+
+  function stopAutoRefresh() {
+    if (autoRefreshTimer) {
+      clearInterval(autoRefreshTimer);
+      autoRefreshTimer = null;
+    }
+  }
+</script>

@@ -1,0 +1,431 @@
+<script>
+  const SESSION_KEY = 'cat_admin_pass';
+  const SESSION_TS_KEY = 'cat_admin_pass_ts';
+  const SESSION_TTL_MS = 4 * 60 * 60 * 1000;
+
+  let adminPass = '';
+  let dashboardData = {
+    settings: {},
+    questions: { PG: [], PGK: [], BS: [] },
+    students: [],
+    results: [],
+    serverTime: ''
+  };
+  let activePrintDetail = null;
+
+  function refreshIcons() {
+    if (window.lucide && typeof window.lucide.createIcons === 'function') {
+      window.lucide.createIcons();
+    }
+  }
+
+  function getSavedAdminPass() {
+    try {
+      const sVal = sessionStorage.getItem(SESSION_KEY);
+      if (sVal) return sVal;
+    } catch (e) {}
+    try {
+      const lVal = localStorage.getItem(SESSION_KEY);
+      const ts = Number(localStorage.getItem(SESSION_TS_KEY) || 0);
+      if (lVal && ts && (Date.now() - ts) < SESSION_TTL_MS) {
+        return lVal;
+      }
+      localStorage.removeItem(SESSION_KEY);
+      localStorage.removeItem(SESSION_TS_KEY);
+    } catch (e) {}
+    return '';
+  }
+
+  function saveAdminPass(pass) {
+    try { sessionStorage.setItem(SESSION_KEY, pass); } catch (e) {}
+    try {
+      localStorage.setItem(SESSION_KEY, pass);
+      localStorage.setItem(SESSION_TS_KEY, String(Date.now()));
+    } catch (e) {}
+  }
+
+  function clearAdminPass() {
+    try { sessionStorage.removeItem(SESSION_KEY); } catch (e) {}
+    try {
+      localStorage.removeItem(SESSION_KEY);
+      localStorage.removeItem(SESSION_TS_KEY);
+    } catch (e) {}
+  }
+
+  function escapeHtml(str) {
+    return String(str === undefined || str === null ? '' : str)
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&#39;');
+  }
+
+  function renderTextWithImages(text) {
+    const escaped = escapeHtml(text || '');
+    return escaped.replace(/(https?:\/\/[^\s<]+)/gi, (url) => {
+      return `<br><img src="${url}" class="preview-img" alt="Gambar" onerror="this.style.display='none';"><br>`;
+    });
+  }
+
+  function showToast(message, type = 'info') {
+    const container = document.getElementById('toast-container');
+    if (!container) return;
+    const div = document.createElement('div');
+    div.className = `toast ${type}`;
+    div.textContent = message;
+    container.appendChild(div);
+    setTimeout(() => { div.remove(); }, 4000);
+  }
+
+  function togglePasswordVisibility() {
+    const input = document.getElementById('admin-password-input');
+    const icon = document.getElementById('eye-icon');
+    if (input.type === 'password') {
+      input.type = 'text';
+      icon.setAttribute('data-lucide', 'eye-off');
+    } else {
+      input.type = 'password';
+      icon.setAttribute('data-lucide', 'eye');
+    }
+    refreshIcons();
+  }
+
+  window.addEventListener('load', () => {
+    refreshIcons();
+    const saved = getSavedAdminPass();
+    if (saved) {
+      adminPass = saved;
+      verifyAndEnterDashboard(true);
+    }
+  });
+
+  function handleAdminLogin(e) {
+    e.preventDefault();
+    const inputVal = document.getElementById('admin-password-input').value;
+    if (!inputVal) return;
+    adminPass = inputVal;
+    verifyAndEnterDashboard(false);
+  }
+
+  function verifyAndEnterDashboard(isAuto) {
+    const btn = document.getElementById('btn-admin-login');
+    const errMsg = document.getElementById('login-error-msg');
+    errMsg.classList.add('hidden');
+    btn.disabled = true;
+    btn.textContent = 'Memverifikasi...';
+
+    google.script.run
+      .withSuccessHandler(() => {
+        btn.disabled = false;
+        btn.innerHTML = '<i data-lucide="log-in"></i> Masuk Dashboard';
+        saveAdminPass(adminPass);
+        document.getElementById('login-screen').classList.add('hidden');
+        document.getElementById('app-shell').classList.remove('hidden');
+        refreshIcons();
+        loadDashboardData(false);
+      })
+      .withFailureHandler(err => {
+        btn.disabled = false;
+        btn.innerHTML = '<i data-lucide="log-in"></i> Masuk Dashboard';
+        refreshIcons();
+        clearAdminPass();
+        adminPass = '';
+        if (!isAuto) {
+          errMsg.textContent = err && err.message ? err.message : 'Gagal masuk ke dashboard.';
+          errMsg.classList.remove('hidden');
+        }
+      })
+      .adminLogin(adminPass);
+  }
+
+  function logoutAdmin() {
+    if (typeof window.onAdminLogout === 'function') {
+      window.onAdminLogout();
+    }
+    clearAdminPass();
+    adminPass = '';
+    document.getElementById('admin-password-input').value = '';
+    document.getElementById('app-shell').classList.add('hidden');
+    document.getElementById('login-screen').classList.remove('hidden');
+    refreshIcons();
+  }
+
+  function toggleSidebar(open) {
+    const sb = document.getElementById('sidebar');
+    const bd = document.getElementById('sidebar-backdrop');
+    if (open) {
+      sb.classList.add('open');
+      bd.classList.remove('hidden');
+    } else {
+      sb.classList.remove('open');
+      bd.classList.add('hidden');
+    }
+  }
+
+  function loadDashboardData(silent) {
+    const btn = document.getElementById('btn-global-refresh');
+    const badge = document.getElementById('last-sync-badge');
+    if (!silent) {
+      if (btn) btn.disabled = true;
+      if (badge) badge.textContent = 'Menyinkronkan...';
+    }
+
+    google.script.run
+      .withSuccessHandler(data => {
+        if (btn) btn.disabled = false;
+        if (!data) {
+          showToast('Data dashboard kosong dari server.', 'error');
+          return;
+        }
+        dashboardData = data;
+        renderHeaderSettings();
+        if (typeof window.onDashboardDataLoaded === 'function') {
+          window.onDashboardDataLoaded(data);
+        }
+        if (badge) badge.textContent = `Update: ${data.serverTime || '-'}`;
+        refreshIcons();
+      })
+      .withFailureHandler(err => {
+        if (btn) btn.disabled = false;
+        if (badge) badge.textContent = 'Gagal sinkron';
+        showToast(err && err.message ? err.message : 'Gagal memuat data dashboard.', 'error');
+      })
+      .adminGetDashboardData(adminPass);
+  }
+
+  function renderHeaderSettings() {
+    const s = dashboardData.settings || {};
+    const sbSchool = document.getElementById('sb-school');
+    const sbMapel = document.getElementById('sb-mapel');
+    const topSub = document.getElementById('topbar-subtitle');
+    const logo = document.getElementById('sb-logo');
+
+    if (sbSchool) sbSchool.textContent = s.sekolah || 'ADMIN CAT';
+    if (sbMapel) sbMapel.textContent = s.mapel || '-';
+    if (topSub) {
+      topSub.textContent = `${s.sekolah || '-'} · ${s.mapel || '-'} · ${s.timer || 0} mnt · ${s.jumlahSoal || 0} soal`;
+    }
+    if (logo) {
+      if (s.logo) {
+        logo.src = s.logo;
+        logo.classList.remove('hidden');
+      } else {
+        logo.classList.add('hidden');
+      }
+    }
+  }
+
+  function getAllClasses() {
+    const classesSet = new Set();
+    (dashboardData.students || []).forEach(s => { if (s.kelas) classesSet.add(s.kelas); });
+    (dashboardData.results || []).forEach(r => { if (r.studentClass) classesSet.add(r.studentClass); });
+    return [...classesSet].sort();
+  }
+
+  function populateClassSelect(selectId) {
+    const select = document.getElementById(selectId);
+    if (!select) return;
+    const classes = getAllClasses();
+    const prev = select.value;
+    select.innerHTML = '<option value="">Semua Kelas</option>';
+    classes.forEach(c => {
+      const opt = document.createElement('option');
+      opt.value = c;
+      opt.textContent = c;
+      select.appendChild(opt);
+    });
+    if (classes.includes(prev)) select.value = prev;
+  }
+
+  function buildResultLookup() {
+    const map = new Map();
+    (dashboardData.results || []).forEach(r => {
+      const key = `${r.studentName.toLowerCase()}||${r.studentClass.toLowerCase()}`;
+      map.set(key, r);
+    });
+    return map;
+  }
+
+  function isCheatFlagged(status) {
+    const s = String(status || '').toLowerCase();
+    return s.includes('diskualifikasi') || s.includes('pelanggaran') || s.includes('log:');
+  }
+
+  /* ======================== DETAIL, CETAK & RESET ======================== */
+  function openStudentDetailByResult(rowIndex) {
+    const resItem = (dashboardData.results || []).find(r => r.rowIndex === rowIndex);
+    if (!resItem) return;
+
+    document.getElementById('detail-modal-title').textContent = `Lembar Jawaban: ${resItem.studentName} (${resItem.studentClass})`;
+    document.getElementById('detail-modal-body').innerHTML = '<p style="text-align:center;padding:24px;color:var(--text-muted);">Memuat rincian jawaban dari spreadsheet...</p>';
+    document.getElementById('btn-print-student-sheet').disabled = true;
+    document.getElementById('detail-modal').classList.remove('hidden');
+
+    google.script.run
+      .withSuccessHandler(detail => {
+        if (!detail || !detail.found) {
+          activePrintDetail = null;
+          document.getElementById('detail-modal-body').innerHTML =
+            `<p style="text-align:center;color:var(--danger-text);padding:24px;">${escapeHtml(detail ? detail.message : 'Data tidak ditemukan.')}</p>`;
+          return;
+        }
+        activePrintDetail = { result: resItem, rows: detail.rows };
+        document.getElementById('btn-print-student-sheet').disabled = false;
+        document.getElementById('detail-modal-body').innerHTML = buildStudentDetailHtml(resItem, detail.rows, false);
+        refreshIcons();
+      })
+      .withFailureHandler(err => {
+        activePrintDetail = null;
+        document.getElementById('detail-modal-body').innerHTML =
+          `<p style="text-align:center;color:var(--danger-text);padding:24px;">${escapeHtml(err && err.message ? err.message : 'Gagal memuat rincian.')}</p>`;
+      })
+      .adminGetStudentAnswerDetail(adminPass, resItem.studentName);
+  }
+
+  function buildStudentDetailHtml(resItem, rows, forPrint) {
+    const headerHtml = `
+      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(175px,1fr));gap:10px;background:#fafafa;border:1px solid #e5e7eb;border-radius:8px;padding:12px;margin-bottom:14px;font-size:13px;">
+        <div><strong>Nama Murid:</strong> ${escapeHtml(resItem.studentName)}</div>
+        <div><strong>Kelas:</strong> ${escapeHtml(resItem.studentClass)}</div>
+        <div><strong>Waktu Selesai:</strong> ${escapeHtml(resItem.timestamp)}</div>
+        <div><strong>Benar / Total:</strong> ${resItem.correctCount} / ${resItem.totalQuestions}</div>
+        <div><strong>Nilai Akhir:</strong> <strong>${resItem.finalScore}</strong></div>
+        <div><strong>Status:</strong> ${escapeHtml(resItem.cheatStatus || 'Selesai Normal')}</div>
+      </div>
+    `;
+
+    const tableClass = forPrint ? 'print-table' : '';
+    const rowsHtml = rows.map(row => {
+      const isCorrect = String(row.status).toUpperCase() === 'BENAR';
+      const opts = ['A', 'B', 'C', 'D', 'E']
+        .filter(k => row[k] && row[k] !== '-')
+        .map(k => `<div><strong>${k}.</strong> ${renderTextWithImages(row[k])}</div>`)
+        .join('');
+      return `
+        <tr>
+          <td style="width:40px;text-align:center;">${escapeHtml(row.no)}</td>
+          <td>${renderTextWithImages(row.question)}</td>
+          <td style="font-size:12px;">${opts || '-'}</td>
+          <td style="text-align:center;font-weight:600;">${escapeHtml(row.userAnswer)}</td>
+          <td style="text-align:center;">
+            <span class="badge ${isCorrect ? 'badge-success' : 'badge-danger'}">${escapeHtml(row.status)}</span>
+          </td>
+        </tr>
+      `;
+    }).join('');
+
+    return `
+      ${headerHtml}
+      <div class="${forPrint ? '' : 'table-wrap'}">
+        <table class="${tableClass}">
+          <thead>
+            <tr>
+              <th style="width:40px;">No</th>
+              <th>Soal</th>
+              <th>Pilihan</th>
+              <th style="width:90px;">Jawaban</th>
+              <th style="width:90px;">Keterangan</th>
+            </tr>
+          </thead>
+          <tbody>${rowsHtml}</tbody>
+        </table>
+      </div>
+    `;
+  }
+
+  function buildPrintKopHtml(subtitle) {
+    const s = dashboardData.settings || {};
+    const logoHtml = s.logo ? `<img src="${escapeHtml(s.logo)}" alt="Logo" onerror="this.style.display='none';">` : '';
+    return `
+      <div class="print-kop">
+        ${logoHtml}
+        <div>
+          <div style="font-size:17px;font-weight:700;text-transform:uppercase;">${escapeHtml(s.sekolah || 'SEKOLAH')}</div>
+          <div style="font-size:13px;font-weight:600;margin-top:2px;">${escapeHtml(s.mapel || 'Ujian Online Sumatif')}</div>
+          <div style="font-size:12px;color:#4b5563;margin-top:2px;">${escapeHtml(subtitle)} | Dicetak: ${new Date().toLocaleString('id-ID')}</div>
+        </div>
+      </div>
+    `;
+  }
+
+  function printCurrentStudentDetail() {
+    if (!activePrintDetail) return;
+    const { result, rows } = activePrintDetail;
+    const ps = document.getElementById('print-section');
+    ps.innerHTML = `
+      ${buildPrintKopHtml('Lembar Rincian Hasil Jawaban Murid')}
+      ${buildStudentDetailHtml(result, rows, true)}
+      <div class="print-sign">
+        <div class="print-sign-box">
+          <div>Mengetahui,</div>
+          <div>Guru Mata Pelajaran</div>
+          <div style="height:56px;"></div>
+          <div>( ...................................... )</div>
+        </div>
+      </div>
+    `;
+    window.print();
+  }
+
+  function confirmDeleteResult(rowIndex) {
+    const resItem = (dashboardData.results || []).find(r => r.rowIndex === rowIndex);
+    if (!resItem) return;
+    const studentName = resItem.studentName;
+    if (!confirm(`Hapus hasil ujian "${studentName}" (termasuk sheet detail jawabannya jika ada)?\nMurid dapat mengerjakan ulang setelah dihapus.`)) {
+      return;
+    }
+    google.script.run
+      .withSuccessHandler(res => {
+        showToast(res.message || 'Hasil ujian dihapus.', 'success');
+        loadDashboardData(true);
+      })
+      .withFailureHandler(err => {
+        showToast(err && err.message ? err.message : 'Gagal menghapus hasil ujian.', 'error');
+      })
+      .adminDeleteResult(adminPass, rowIndex, studentName, true);
+  }
+
+  /* ======================== MODALS & PASSWORD ======================== */
+  function closeModal(id) {
+    document.getElementById(id).classList.add('hidden');
+  }
+
+  function openPasswordModal() {
+    document.getElementById('new-admin-pass').value = '';
+    document.getElementById('confirm-admin-pass').value = '';
+    document.getElementById('password-modal').classList.remove('hidden');
+    toggleSidebar(false);
+  }
+
+  function handleChangePassword(e) {
+    e.preventDefault();
+    const np = document.getElementById('new-admin-pass').value.trim();
+    const cp = document.getElementById('confirm-admin-pass').value.trim();
+    if (np.length < 4) {
+      showToast('Password baru minimal 4 karakter.', 'error');
+      return;
+    }
+    if (np !== cp) {
+      showToast('Konfirmasi password tidak cocok.', 'error');
+      return;
+    }
+
+    const btn = document.getElementById('btn-save-password');
+    btn.disabled = true;
+
+    google.script.run
+      .withSuccessHandler(res => {
+        btn.disabled = false;
+        adminPass = np;
+        saveAdminPass(adminPass);
+        closeModal('password-modal');
+        showToast(res.message || 'Password admin diperbarui.', 'success');
+      })
+      .withFailureHandler(err => {
+        btn.disabled = false;
+        showToast(err && err.message ? err.message : 'Gagal mengubah password.', 'error');
+      })
+      .adminChangePassword(adminPass, np);
+  }
+</script>

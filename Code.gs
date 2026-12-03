@@ -4,15 +4,34 @@
  * ============================================================================
  */
 
+function include(filename) {
+  return HtmlService.createHtmlOutputFromFile(filename).getContent();
+}
+
 function doGet(e) {
   const page = (e && e.parameter && e.parameter.page) ? String(e.parameter.page).trim().toLowerCase() : '';
-  if (page === 'admin') {
-    return HtmlService.createTemplateFromFile('Admin')
+  const adminRoutes = {
+    'admin': { template: 'AdminMonitoring', title: 'Monitoring Ujian - Admin CAT', activePage: 'admin-monitoring' },
+    'admin-monitoring': { template: 'AdminMonitoring', title: 'Monitoring Ujian - Admin CAT', activePage: 'admin-monitoring' },
+    'admin-soal': { template: 'AdminSoal', title: 'Kelola Soal - Admin CAT', activePage: 'admin-soal' },
+    'admin-murid': { template: 'AdminMurid', title: 'Data Murid - Admin CAT', activePage: 'admin-murid' },
+    'admin-cetak': { template: 'AdminCetak', title: 'Cetak Hasil - Admin CAT', activePage: 'admin-cetak' }
+  };
+
+  if (adminRoutes[page]) {
+    const ss = SpreadsheetApp.getActiveSpreadsheet();
+    ensureAdminSheet_(ss);
+    const route = adminRoutes[page];
+    const template = HtmlService.createTemplateFromFile(route.template);
+    template.appUrl = ScriptApp.getService().getUrl();
+    template.activePage = route.activePage;
+    return template
       .evaluate()
-      .setTitle('Dashboard Admin - Ujian Online Sumatif')
+      .setTitle(route.title)
       .addMetaTag('viewport', 'width=device-width, initial-scale=1.0')
       .setXFrameOptionsMode(HtmlService.XFrameOptionsMode.ALLOWALL);
   }
+
   return HtmlService.createTemplateFromFile('Index')
     .evaluate()
     .setTitle('Ujian Online Sumatif')
@@ -93,6 +112,7 @@ function setupDatabaseSheets() {
   
   const sheets = [
     { name: 'Pengaturan', headers: ['Mapel', 'Password', 'Timer', 'Jumlah Soal', 'Sekolah', 'Logo', 'Tanggal Ujian', 'Waktu Mulai', 'Waktu Selesai'] },
+    { name: 'Admin', headers: ['Role', 'Password Admin', 'Keterangan'] },
     { name: 'Data-Murid', headers: ['Nama Murid', 'Kelas'] },
     { name: 'Jawaban-Murid', headers: ['Timestamp', 'Nama Murid', 'Kelas', 'Skor Benar', 'Total Soal', 'Nilai Akhir', 'Status Kecurangan'] },
     { name: 'Soal1', headers: ['Soal', 'A', 'B', 'C', 'D', 'E', 'Jawaban'] },
@@ -106,6 +126,9 @@ function setupDatabaseSheets() {
       sheet = ss.insertSheet(s.name);
       sheet.appendRow(s.headers);
       sheet.getRange(1, 1, 1, s.headers.length).setFontWeight('bold');
+      if (s.name === 'Admin') {
+        sheet.getRange('B:B').setNumberFormat('@');
+      }
     } else {
       if (s.name === 'Pengaturan') {
         if (sheet.getLastColumn() < 7) sheet.getRange(1, 7).setValue('Tanggal Ujian').setFontWeight('bold');
@@ -119,6 +142,12 @@ function setupDatabaseSheets() {
   if (pengSheet.getLastRow() === 1) {
     const todayStr = formatDateToYMD(new Date());
     pengSheet.appendRow(['Matematika', '12345', '60', '10', 'SMA NEGERI 1 UNGGULAN', 'https://via.placeholder.com/80', todayStr, '07:30', '15:00']);
+  }
+
+  const adminSheet = ss.getSheetByName('Admin');
+  if (adminSheet.getLastRow() === 1) {
+    adminSheet.getRange('B:B').setNumberFormat('@');
+    adminSheet.appendRow(['Admin Utama', 'admin123', 'Password login dashboard ?page=admin (terpisah dari password ujian murid)']);
   }
 }
 
@@ -337,15 +366,55 @@ function submitAnswers(payload) {
  * ============================================================================
  */
 
-function getAdminPassword_() {
-  const saved = PropertiesService.getScriptProperties().getProperty('ADMIN_PASSWORD');
-  return saved ? String(saved) : 'admin123';
+function ensureAdminSheet_(ss) {
+  let sheet = ss.getSheetByName('Admin');
+  if (sheet && sheet.getLastRow() >= 2) {
+    return sheet;
+  }
+  const lock = LockService.getScriptLock();
+  lock.waitLock(15000);
+  try {
+    sheet = ss.getSheetByName('Admin');
+    if (!sheet) {
+      sheet = ss.insertSheet('Admin');
+      sheet.appendRow(['Role', 'Password Admin', 'Keterangan']);
+      sheet.getRange(1, 1, 1, 3).setFontWeight('bold');
+    }
+    if (sheet.getLastRow() < 2) {
+      sheet.getRange('B:B').setNumberFormat('@');
+      sheet.appendRow(['Admin Utama', 'admin123', 'Password login dashboard ?page=admin (terpisah dari password ujian murid)']);
+    }
+    return sheet;
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+function getAdminPasswordEntries_(ss) {
+  const sheet = ensureAdminSheet_(ss);
+  const lastRow = sheet.getLastRow();
+  if (lastRow < 2) return [];
+  const values = sheet.getRange(2, 2, lastRow - 1, 1).getValues();
+  return values
+    .map((r, idx) => ({
+      rowIndex: idx + 2,
+      password: String(r[0] === undefined || r[0] === null ? '' : r[0]).trim()
+    }))
+    .filter(item => item.password !== '');
 }
 
 function verifyAdminPassword_(adminPass) {
-  if (String(adminPass || '') !== getAdminPassword_()) {
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  const entries = getAdminPasswordEntries_(ss);
+  if (entries.length === 0) {
+    throw new Error('Password Admin pada sheet "Admin" (kolom B) masih kosong. Silakan isi di Spreadsheet.');
+  }
+  const input = String(adminPass || '').trim();
+  const match = entries.find(e => e.password === input);
+  if (!match) {
     throw new Error('Password admin salah atau sesi tidak valid.');
   }
+  return match;
 }
 
 function formatTimestamp_(val) {
@@ -443,13 +512,21 @@ function adminLogin(adminPass) {
 }
 
 function adminChangePassword(adminPass, newPass) {
-  verifyAdminPassword_(adminPass);
+  const match = verifyAdminPassword_(adminPass);
   const np = String(newPass || '').trim();
   if (np.length < 4) {
     throw new Error('Password baru minimal 4 karakter.');
   }
-  PropertiesService.getScriptProperties().setProperty('ADMIN_PASSWORD', np);
-  return { success: true, message: 'Password admin berhasil diperbarui.' };
+  const lock = LockService.getScriptLock();
+  lock.waitLock(15000);
+  try {
+    const ss = SpreadsheetApp.getActiveSpreadsheet();
+    const sheet = ensureAdminSheet_(ss);
+    sheet.getRange(match.rowIndex, 2).setNumberFormat('@').setValue(np);
+    return { success: true, message: 'Password admin di sheet Admin berhasil diperbarui.' };
+  } finally {
+    lock.releaseLock();
+  }
 }
 
 function adminGetDashboardData(adminPass) {
@@ -869,7 +946,7 @@ function adminDeleteResult(adminPass, rowIndex, studentName, deleteDetailSheet) 
     jSheet.deleteRow(idx);
 
     if (deleteDetailSheet === true && rowStudent) {
-      const systemSheets = new Set(['Pengaturan', 'Data-Murid', 'Jawaban-Murid', 'Soal1', 'Soal2', 'Soal3', 'Link']);
+      const systemSheets = new Set(['Pengaturan', 'Data-Murid', 'Jawaban-Murid', 'Soal1', 'Soal2', 'Soal3', 'Link', 'Admin']);
       let stillHasResult = false;
       if (jSheet.getLastRow() > 1) {
         const remaining = jSheet.getRange(2, 2, jSheet.getLastRow() - 1, 1).getValues();

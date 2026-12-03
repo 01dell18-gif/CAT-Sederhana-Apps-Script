@@ -1,0 +1,197 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Cetak Hasil - Admin CAT</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  <?!= include('AdminCss'); ?>
+</head>
+<body>
+
+  <!-- SCREEN 1: LOGIN ADMIN -->
+  <div id="login-screen" class="login-wrapper">
+    <div class="login-card">
+      <div class="login-badge">
+        <i data-lucide="shield-check" style="width: 22px; height: 22px;"></i>
+      </div>
+      <h2 style="text-align: center; font-size: 1.15rem; font-weight: 600; margin-bottom: 4px;">Admin CAT</h2>
+      <p style="text-align: center; font-size: 0.82rem; color: var(--text-muted); margin-bottom: 22px;">
+        Masuk untuk mengakses Cetak Hasil Jawaban Murid.
+      </p>
+
+      <form onsubmit="handleAdminLogin(event)">
+        <div class="form-group">
+          <label for="admin-password-input">Password Admin</label>
+          <div style="display: flex; gap: 8px;">
+            <input type="password" id="admin-password-input" class="form-control" placeholder="Masukkan password" required>
+            <button type="button" class="btn btn-outline" onclick="togglePasswordVisibility()" title="Lihat Password">
+              <i id="eye-icon" data-lucide="eye"></i>
+            </button>
+          </div>
+          <p style="font-size: 0.74rem; color: var(--text-muted); margin-top: 6px;">
+            Password diambil dari sheet <code>Admin</code> (terpisah dari password ujian murid).
+          </p>
+        </div>
+
+        <button id="btn-admin-login" type="submit" class="btn btn-primary" style="width: 100%; padding: 10px;">
+          <i data-lucide="log-in"></i> Masuk Dashboard
+        </button>
+      </form>
+      <p id="login-error-msg" class="hidden" style="color: var(--danger-text); font-size: 0.82rem; margin-top: 12px; text-align: center; font-weight: 500;"></p>
+    </div>
+  </div>
+
+  <div id="sidebar-backdrop" class="hidden" onclick="toggleSidebar(false)" style="position:fixed;inset:0;background:rgba(17,24,39,0.35);z-index:190;"></div>
+
+  <!-- SCREEN 2: DASHBOARD SHELL -->
+  <div id="app-shell" class="app-shell hidden">
+    <aside id="sidebar" class="sidebar">
+      <div class="sidebar-brand">
+        <img id="sb-logo" class="sidebar-logo hidden" src="" alt="Logo">
+        <div>
+          <h1 id="sb-school">ADMIN CAT</h1>
+          <p id="sb-mapel">Memuat...</p>
+        </div>
+      </div>
+
+      <nav class="sidebar-nav">
+        <div class="nav-section-label">Menu Utama</div>
+        <a class="nav-item" href="<?= appUrl ?>?page=admin-monitoring" target="_top">
+          <i data-lucide="activity"></i> Monitoring Ujian
+        </a>
+        <a class="nav-item" href="<?= appUrl ?>?page=admin-soal" target="_top">
+          <i data-lucide="file-plus-2"></i> Tambah &amp; Kelola Soal
+        </a>
+        <a class="nav-item" href="<?= appUrl ?>?page=admin-murid" target="_top">
+          <i data-lucide="users"></i> Data Murid
+        </a>
+        <a class="nav-item active" href="<?= appUrl ?>?page=admin-cetak" target="_top">
+          <i data-lucide="printer"></i> Cetak Hasil Jawaban
+        </a>
+      </nav>
+
+      <div class="sidebar-footer">
+        <button class="nav-item" onclick="openPasswordModal()">
+          <i data-lucide="key-round"></i> Ganti Password
+        </button>
+        <button class="nav-item" onclick="logoutAdmin()" style="color: var(--danger-text);">
+          <i data-lucide="log-out"></i> Keluar
+        </button>
+      </div>
+    </aside>
+
+    <main class="main-area">
+      <header class="topbar">
+        <div class="topbar-left">
+          <button class="mobile-menu-btn" onclick="toggleSidebar(true)">
+            <i data-lucide="menu"></i>
+          </button>
+          <div>
+            <div class="topbar-title">Cetak Hasil Jawaban Murid</div>
+            <div id="topbar-subtitle" class="topbar-sub">Memuat data...</div>
+          </div>
+        </div>
+        <div class="topbar-right">
+          <span id="last-sync-badge" class="badge badge-info tabular">Siap</span>
+          <button id="btn-global-refresh" class="btn btn-outline btn-sm" onclick="loadDashboardData(false)">
+            <i data-lucide="refresh-cw"></i> Muat Ulang
+          </button>
+        </div>
+      </header>
+
+      <div class="content-body">
+        <div class="card">
+          <div class="card-header">
+            <div class="card-title"><i data-lucide="printer"></i> Rekap &amp; Cetak Hasil Jawaban Murid</div>
+            <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+              <button class="btn btn-outline btn-sm" onclick="exportResultsCsv()">
+                <i data-lucide="download"></i> Export CSV
+              </button>
+              <button class="btn btn-primary btn-sm" onclick="printSummaryReport()">
+                <i data-lucide="printer"></i> Cetak Rekap Nilai
+              </button>
+            </div>
+          </div>
+
+          <div class="toolbar">
+            <input type="text" id="res-search" class="form-control search-input" placeholder="Cari nama murid..." oninput="renderResultsTable()">
+            <select id="res-class-filter" class="form-control" onchange="renderResultsTable()">
+              <option value="">Semua Kelas</option>
+            </select>
+          </div>
+
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th style="width: 44px;">No</th>
+                  <th>Timestamp</th>
+                  <th>Nama Murid</th>
+                  <th>Kelas</th>
+                  <th>Benar</th>
+                  <th>Total</th>
+                  <th>Nilai</th>
+                  <th>Status Kecurangan</th>
+                  <th style="width: 210px;">Aksi</th>
+                </tr>
+              </thead>
+              <tbody id="res-table-body"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <!-- MODAL: DETAIL & CETAK LEMBAR JAWABAN MURID -->
+  <div id="detail-modal" class="modal-overlay hidden">
+    <div class="modal-box modal-lg">
+      <div class="modal-head">
+        <h3 id="detail-modal-title">Lembar Jawaban Murid</h3>
+        <button class="btn btn-outline btn-sm" onclick="closeModal('detail-modal')"><i data-lucide="x"></i></button>
+      </div>
+      <div id="detail-modal-body" class="modal-body"></div>
+      <div class="modal-foot">
+        <button class="btn btn-outline" onclick="closeModal('detail-modal')">Tutup</button>
+        <button id="btn-print-student-sheet" class="btn btn-primary" onclick="printCurrentStudentDetail()">
+          <i data-lucide="printer"></i> Cetak Lembar Jawaban
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: GANTI PASSWORD ADMIN -->
+  <div id="password-modal" class="modal-overlay hidden">
+    <div class="modal-box">
+      <div class="modal-head">
+        <h3>Ganti Password Admin</h3>
+        <button class="btn btn-outline btn-sm" onclick="closeModal('password-modal')"><i data-lucide="x"></i></button>
+      </div>
+      <form onsubmit="handleChangePassword(event)">
+        <div class="modal-body">
+          <div class="form-group">
+            <label for="new-admin-pass">Password Baru (minimal 4 karakter)</label>
+            <input type="password" id="new-admin-pass" class="form-control" minlength="4" required>
+          </div>
+          <div class="form-group">
+            <label for="confirm-admin-pass">Ulangi Password Baru</label>
+            <input type="password" id="confirm-admin-pass" class="form-control" minlength="4" required>
+          </div>
+        </div>
+        <div class="modal-foot">
+          <button type="button" class="btn btn-outline" onclick="closeModal('password-modal')">Batal</button>
+          <button id="btn-save-password" type="submit" class="btn btn-primary">Simpan Password</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div id="toast-container" class="toast-container"></div>
+  <div id="print-section"></div>
+
+  <?!= include('AdminCommonJs'); ?>
+  <?!= include('AdminCetakJs'); ?>
+</body>
+</html>

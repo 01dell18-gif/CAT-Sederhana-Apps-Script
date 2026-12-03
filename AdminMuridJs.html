@@ -1,0 +1,165 @@
+<script>
+  window.onDashboardDataLoaded = function () {
+    populateClassSelect('stu-class-filter');
+    const dl = document.getElementById('class-datalist');
+    if (dl) {
+      dl.innerHTML = '';
+      getAllClasses().forEach(c => {
+        const opt = document.createElement('option');
+        opt.value = c;
+        dl.appendChild(opt);
+      });
+    }
+    renderStudentsTable();
+  };
+
+  function handleAddStudent(e) {
+    e.preventDefault();
+    const name = document.getElementById('stu-name').value.trim();
+    const kelas = document.getElementById('stu-class').value.trim();
+    if (!name || !kelas) return;
+
+    const btn = document.getElementById('btn-add-student');
+    btn.disabled = true;
+
+    google.script.run
+      .withSuccessHandler(res => {
+        btn.disabled = false;
+        document.getElementById('stu-name').value = '';
+        showToast(res.message || 'Murid ditambahkan.', 'success');
+        loadDashboardData(true);
+      })
+      .withFailureHandler(err => {
+        btn.disabled = false;
+        showToast(err && err.message ? err.message : 'Gagal menambah murid.', 'error');
+      })
+      .adminAddStudent(adminPass, { name, kelas });
+  }
+
+  function handleBulkAddStudents(e) {
+    e.preventDefault();
+    const defaultClass = document.getElementById('bulk-default-class').value.trim();
+    const rawText = document.getElementById('bulk-students-text').value;
+    const lines = rawText.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
+    if (lines.length === 0) {
+      showToast('Masukkan minimal satu baris nama murid.', 'error');
+      return;
+    }
+
+    const list = lines.map(line => {
+      const commaIdx = line.lastIndexOf(',');
+      if (commaIdx > -1) {
+        return {
+          name: line.slice(0, commaIdx).trim(),
+          kelas: line.slice(commaIdx + 1).trim() || defaultClass
+        };
+      }
+      return { name: line, kelas: defaultClass };
+    });
+
+    const btn = document.getElementById('btn-bulk-student');
+    btn.disabled = true;
+
+    google.script.run
+      .withSuccessHandler(res => {
+        btn.disabled = false;
+        document.getElementById('bulk-students-text').value = '';
+        showToast(`Import selesai: ${res.addedCount} ditambah, ${res.skippedCount} dilewati.`, 'success');
+        if (res.errors && res.errors.length > 0) {
+          showToast(res.errors[0], 'error');
+        }
+        loadDashboardData(true);
+      })
+      .withFailureHandler(err => {
+        btn.disabled = false;
+        showToast(err && err.message ? err.message : 'Gagal import massal.', 'error');
+      })
+      .adminBulkAddStudents(adminPass, list);
+  }
+
+  function openEditStudentModal(rowIndex) {
+    const stu = (dashboardData.students || []).find(s => s.rowIndex === rowIndex);
+    if (!stu) return;
+    document.getElementById('edit-stu-row').value = String(stu.rowIndex);
+    document.getElementById('edit-stu-name').value = stu.name;
+    document.getElementById('edit-stu-class').value = stu.kelas;
+    document.getElementById('edit-student-modal').classList.remove('hidden');
+  }
+
+  function handleUpdateStudent(e) {
+    e.preventDefault();
+    const rowIndex = Number(document.getElementById('edit-stu-row').value);
+    const name = document.getElementById('edit-stu-name').value.trim();
+    const kelas = document.getElementById('edit-stu-class').value.trim();
+    const btn = document.getElementById('btn-update-student');
+    btn.disabled = true;
+
+    google.script.run
+      .withSuccessHandler(res => {
+        btn.disabled = false;
+        closeModal('edit-student-modal');
+        showToast(res.message || 'Data murid diperbarui.', 'success');
+        loadDashboardData(true);
+      })
+      .withFailureHandler(err => {
+        btn.disabled = false;
+        showToast(err && err.message ? err.message : 'Gagal memperbarui murid.', 'error');
+      })
+      .adminUpdateStudent(adminPass, rowIndex, name, kelas);
+  }
+
+  function deleteStudent(rowIndex) {
+    const stu = (dashboardData.students || []).find(s => s.rowIndex === rowIndex);
+    if (!stu) return;
+    if (!confirm(`Hapus murid "${stu.name}" dari Data-Murid?`)) return;
+    google.script.run
+      .withSuccessHandler(res => {
+        showToast(res.message || 'Murid dihapus.', 'success');
+        loadDashboardData(true);
+      })
+      .withFailureHandler(err => {
+        showToast(err && err.message ? err.message : 'Gagal menghapus murid.', 'error');
+      })
+      .adminDeleteStudent(adminPass, rowIndex);
+  }
+
+  function renderStudentsTable() {
+    const students = dashboardData.students || [];
+    const resultMap = buildResultLookup();
+    const search = document.getElementById('stu-search').value.trim().toLowerCase();
+    const cls = document.getElementById('stu-class-filter').value;
+
+    const filtered = students.filter(s => {
+      if (search && !s.name.toLowerCase().includes(search)) return false;
+      if (cls && s.kelas !== cls) return false;
+      return true;
+    });
+
+    document.getElementById('stu-total-badge').textContent = `${filtered.length} / ${students.length} Murid`;
+    const tbody = document.getElementById('stu-table-body');
+
+    if (filtered.length === 0) {
+      tbody.innerHTML = '<tr><td colspan="5" style="text-align:center;color:var(--text-muted);padding:24px;">Belum ada data murid.</td></tr>';
+      return;
+    }
+
+    tbody.innerHTML = filtered.map((s, idx) => {
+      const done = resultMap.has(`${s.name.toLowerCase()}||${s.kelas.toLowerCase()}`);
+      return `
+        <tr>
+          <td class="tabular">${idx + 1}</td>
+          <td><strong>${escapeHtml(s.name)}</strong></td>
+          <td>${escapeHtml(s.kelas)}</td>
+          <td>${done ? '<span class="badge badge-success">Sudah Ujian</span>' : '<span class="badge badge-muted">Belum Ujian</span>'}</td>
+          <td>
+            <div style="display:flex;gap:6px;">
+              <button class="btn btn-outline btn-sm" onclick="openEditStudentModal(${s.rowIndex})"><i data-lucide="pencil"></i> Edit</button>
+              <button class="btn btn-danger btn-sm" onclick="deleteStudent(${s.rowIndex})"><i data-lucide="trash-2"></i></button>
+            </div>
+          </td>
+        </tr>
+      `;
+    }).join('');
+    refreshIcons();
+  }
+</script>

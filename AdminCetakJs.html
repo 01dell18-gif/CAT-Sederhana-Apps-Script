@@ -1,0 +1,125 @@
+<script>
+  window.onDashboardDataLoaded = function () {
+    populateClassSelect('res-class-filter');
+    renderResultsTable();
+  };
+
+  function getFilteredResults() {
+    const search = document.getElementById('res-search').value.trim().toLowerCase();
+    const cls = document.getElementById('res-class-filter').value;
+    return (dashboardData.results || []).filter(r => {
+      if (search && !r.studentName.toLowerCase().includes(search)) return false;
+      if (cls && r.studentClass !== cls) return false;
+      return true;
+    });
+  }
+
+  function renderResultsTable() {
+    const filtered = getFilteredResults();
+    const tbody = document.getElementById('res-table-body');
+
+    if (filtered.length === 0) {
+      tbody.innerHTML = '<tr><td colspan="9" style="text-align:center;color:var(--text-muted);padding:24px;">Belum ada hasil jawaban murid yang tersimpan.</td></tr>';
+      return;
+    }
+
+    tbody.innerHTML = filtered.map((r, idx) => `
+      <tr>
+        <td class="tabular">${idx + 1}</td>
+        <td class="tabular">${escapeHtml(r.timestamp)}</td>
+        <td><strong>${escapeHtml(r.studentName)}</strong></td>
+        <td>${escapeHtml(r.studentClass)}</td>
+        <td class="tabular">${r.correctCount}</td>
+        <td class="tabular">${r.totalQuestions}</td>
+        <td class="tabular"><span class="badge ${r.finalScore >= 75 ? 'badge-success' : 'badge-warning'}">${r.finalScore}</span></td>
+        <td>${isCheatFlagged(r.cheatStatus) ? `<span class="badge badge-danger">${escapeHtml(r.cheatStatus)}</span>` : `<span class="badge badge-info">${escapeHtml(r.cheatStatus || 'Selesai Normal')}</span>`}</td>
+        <td>
+          <div style="display:flex;gap:6px;flex-wrap:wrap;">
+            <button class="btn btn-outline btn-sm" onclick="openStudentDetailByResult(${r.rowIndex})">
+              <i data-lucide="file-search"></i> Lembar Jawaban
+            </button>
+            <button class="btn btn-danger btn-sm" onclick="confirmDeleteResult(${r.rowIndex})">
+              <i data-lucide="trash-2"></i>
+            </button>
+          </div>
+        </td>
+      </tr>
+    `).join('');
+    refreshIcons();
+  }
+
+  function printSummaryReport() {
+    const filtered = getFilteredResults();
+    if (filtered.length === 0) {
+      showToast('Tidak ada data hasil ujian untuk dicetak.', 'error');
+      return;
+    }
+    const clsFilter = document.getElementById('res-class-filter').value || 'Semua Kelas';
+    const avg = (filtered.reduce((a, r) => a + Number(r.finalScore || 0), 0) / filtered.length).toFixed(1);
+
+    const rowsHtml = filtered.map((r, idx) => `
+      <tr>
+        <td style="text-align:center;">${idx + 1}</td>
+        <td>${escapeHtml(r.timestamp)}</td>
+        <td>${escapeHtml(r.studentName)}</td>
+        <td>${escapeHtml(r.studentClass)}</td>
+        <td style="text-align:center;">${r.correctCount} / ${r.totalQuestions}</td>
+        <td style="text-align:center;font-weight:700;">${r.finalScore}</td>
+        <td>${escapeHtml(r.cheatStatus || 'Selesai Normal')}</td>
+      </tr>
+    `).join('');
+
+    document.getElementById('print-section').innerHTML = `
+      ${buildPrintKopHtml(`Rekap Nilai Ujian — Kelas: ${clsFilter}`)}
+      <div style="font-size:12px;margin-bottom:8px;">
+        <strong>Jumlah Peserta:</strong> ${filtered.length} murid &nbsp;|&nbsp; <strong>Rata-rata Nilai:</strong> ${avg}
+      </div>
+      <table class="print-table">
+        <thead>
+          <tr>
+            <th style="width:36px;">No</th>
+            <th>Waktu Selesai</th>
+            <th>Nama Murid</th>
+            <th>Kelas</th>
+            <th>Benar / Total</th>
+            <th>Nilai Akhir</th>
+            <th>Status Kecurangan</th>
+          </tr>
+        </thead>
+        <tbody>${rowsHtml}</tbody>
+      </table>
+      <div class="print-sign">
+        <div class="print-sign-box">
+          <div>Mengetahui,</div>
+          <div>Guru Mata Pelajaran</div>
+          <div style="height:56px;"></div>
+          <div>( ...................................... )</div>
+        </div>
+      </div>
+    `;
+    window.print();
+  }
+
+  function exportResultsCsv() {
+    const filtered = getFilteredResults();
+    if (filtered.length === 0) {
+      showToast('Tidak ada data hasil ujian untuk diexport.', 'error');
+      return;
+    }
+    const headers = ['No', 'Timestamp', 'Nama Murid', 'Kelas', 'Skor Benar', 'Total Soal', 'Nilai Akhir', 'Status Kecurangan'];
+    const escCsv = val => `"${String(val === undefined || val === null ? '' : val).replace(/"/g, '""')}"`;
+    const lines = [headers.map(escCsv).join(',')];
+    filtered.forEach((r, idx) => {
+      lines.push([idx + 1, r.timestamp, r.studentName, r.studentClass, r.correctCount, r.totalQuestions, r.finalScore, r.cheatStatus].map(escCsv).join(','));
+    });
+    const blob = new Blob(['\uFEFF' + lines.join('\r\n')], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `rekap-hasil-cat-${new Date().toISOString().slice(0, 10)}.csv`;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+  }
+</script>

@@ -1,0 +1,411 @@
+<script>
+  let appSettings = {};
+  let questionsData = [];
+  let userAnswers = {};
+  let currentIndex = 0;
+  let selectedStudent = { class: '', name: '' };
+
+  let timerInterval = null;
+  let totalTimeSeconds = 0;
+  let cheatCount = 0;
+  let cheatLog = [];
+  let isExamActive = false;
+  let isModalOpen = false;
+
+  window.addEventListener('load', () => {
+    lucide.createIcons();
+    google.script.run.withSuccessHandler(initApp).getInitialData();
+  });
+
+  function getTodayHM() {
+    const now = new Date();
+    const h = String(now.getHours()).padStart(2, '0');
+    const m = String(now.getMinutes()).padStart(2, '0');
+    return `${h}:${m}`;
+  }
+
+  function getTodayYMD() {
+    const today = new Date();
+    const year = today.getFullYear();
+    const month = String(today.getMonth() + 1).padStart(2, '0');
+    const day = String(today.getDate()).padStart(2, '0');
+    return `${year}-${month}-${day}`;
+  }
+
+  function getFormattedScheduleInfo() {
+    const t = appSettings.tanggalUjian || '-';
+    const m = appSettings.waktuMulai || '-';
+    const s = appSettings.waktuSelesai || '-';
+    return `Tanggal: ${t}\nJam Akses: ${m} s/d ${s} WIB/WITA`;
+  }
+
+  function initApp(data) {
+    appSettings = data.settings;
+
+    document.getElementById('school-name').innerText = appSettings.sekolah;
+    document.getElementById('subject-name').innerText = appSettings.mapel;
+    if (appSettings.logo) {
+      const logoImg = document.getElementById('school-logo');
+      logoImg.src = appSettings.logo;
+      logoImg.classList.remove('hidden');
+    }
+
+    const kelasSelect = document.getElementById('login-kelas');
+    data.listKelas.forEach(k => {
+      const opt = document.createElement('option');
+      opt.value = k;
+      opt.innerText = k;
+      kelasSelect.appendChild(opt);
+    });
+
+    showScreen('screen-login');
+  }
+
+  function onClassChange() {
+    const selectedClass = document.getElementById('login-kelas').value;
+    const namaSelect = document.getElementById('login-nama');
+    namaSelect.innerHTML = '<option value="">-- Pilih Nama --</option>';
+
+    if (!selectedClass) {
+      namaSelect.disabled = true;
+      return;
+    }
+
+    google.script.run.withSuccessHandler(students => {
+      students.forEach(s => {
+        const opt = document.createElement('option');
+        opt.value = s;
+        opt.innerText = s;
+        namaSelect.appendChild(opt);
+      });
+      namaSelect.disabled = false;
+    }).getStudentsByClass(selectedClass);
+  }
+
+  function processLogin() {
+    const kelas = document.getElementById('login-kelas').value;
+    const nama = document.getElementById('login-nama').value;
+    const password = document.getElementById('login-password').value;
+
+    if (!kelas || !nama || !password) {
+      showCustomPopup('Peringatan Input', 'Mohon lengkapi semua data login!', 'alert-circle', 'var(--warning)');
+      return;
+    }
+
+    if (password !== appSettings.password) {
+      showCustomPopup('Akses Ditolak', 'Password ujian yang Anda masukkan salah!', 'lock', 'var(--danger)');
+      return;
+    }
+
+    // Validasi Tanggal Ujian
+    if (appSettings.tanggalUjian) {
+      const todayStr = getTodayYMD();
+      if (todayStr !== appSettings.tanggalUjian) {
+        showCustomPopup(
+          'Jadwal Tidak Sesuai',
+          `Ujian tidak dapat diakses hari ini!\n\nJadwal Pelaksanaan:\n${getFormattedScheduleInfo()}`,
+          'calendar',
+          'var(--danger)'
+        );
+        return;
+      }
+    }
+
+    // Validasi Waktu Mulai & Waktu Selesai
+    const currentHM = getTodayHM();
+    if (appSettings.waktuMulai && currentHM < appSettings.waktuMulai) {
+      showCustomPopup(
+        'Ujian Belum Dibuka',
+        `Ujian belum bisa dibuka!\n\nJadwal Pelaksanaan:\n${getFormattedScheduleInfo()}`,
+        'clock',
+        'var(--warning)'
+      );
+      return;
+    }
+
+    if (appSettings.waktuSelesai && currentHM > appSettings.waktuSelesai) {
+      showCustomPopup(
+        'Waktu Ujian Berakhir',
+        `Batas akhir pengerjaan ujian telah lewat!\n\nJadwal Pelaksanaan:\n${getFormattedScheduleInfo()}`,
+        'clock-8',
+        'var(--danger)'
+      );
+      return;
+    }
+
+    selectedStudent = { class: kelas, name: nama };
+
+    showScreen('screen-loading');
+    google.script.run
+      .withSuccessHandler(questions => {
+        questionsData = questions;
+        showScreen('screen-instructions');
+      })
+      .withFailureHandler(err => {
+        showCustomPopup('Gagal Memuat Soal', err.message, 'alert-triangle', 'var(--danger)');
+        showScreen('screen-login');
+      })
+      .getExamQuestions();
+  }
+
+  function startExam() {
+    showScreen('screen-exam');
+    document.getElementById('timer-box').classList.remove('hidden');
+
+    isExamActive = true;
+    setupAntiCheatGuard();
+    requestFullScreenMode();
+
+    totalTimeSeconds = appSettings.timer * 60;
+    updateTimerDisplay();
+    timerInterval = setInterval(() => {
+      totalTimeSeconds--;
+      updateTimerDisplay();
+      if (totalTimeSeconds <= 0) {
+        clearInterval(timerInterval);
+        autoSubmitExam('Waktu Habis');
+      }
+    }, 1000);
+
+    renderQuestion(0);
+    renderNavGrid();
+  }
+
+  function updateTimerDisplay() {
+    const m = Math.floor(totalTimeSeconds / 60);
+    const s = totalTimeSeconds % 60;
+    document.getElementById('timer-display').innerText =
+      `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+  }
+
+  function parseContentWithImages(text) {
+    if (!text) return '';
+    const urlRegex = /(https?:\/\/[^\s<]+)/gi;
+    return text.replace(urlRegex, (url) => {
+      return `<br><img src="${url}" class="rendered-img" alt="Gambar Soal" onerror="this.style.display='none';"><br>`;
+    });
+  }
+
+  function renderQuestion(index) {
+    currentIndex = index;
+    const q = questionsData[index];
+
+    document.getElementById('question-number-badge').innerText = `Soal ${index + 1} dari ${questionsData.length}`;
+
+    let typeLabel = 'Pilihan Ganda';
+    if (q.type === 'PGK') typeLabel = 'Pilihan Ganda Kompleks (Bisa pilih > 1)';
+    if (q.type === 'BS') typeLabel = 'Benar / Salah';
+    document.getElementById('question-type-badge').innerText = typeLabel;
+
+    document.getElementById('question-content').innerHTML = parseContentWithImages(q.question);
+
+    const optionsContainer = document.getElementById('options-container');
+    optionsContainer.innerHTML = '';
+
+    const currentAnswers = userAnswers[index] || (q.type === 'PGK' ? [] : '');
+
+    Object.keys(q.options).forEach(key => {
+      const optText = q.options[key];
+      if (optText === undefined || optText === '') return;
+
+      const optDiv = document.createElement('div');
+      optDiv.className = 'option-item';
+
+      const isSelected = q.type === 'PGK'
+        ? currentAnswers.includes(key)
+        : currentAnswers === key;
+
+      if (isSelected) optDiv.classList.add('selected');
+
+      const inputType = q.type === 'PGK' ? 'checkbox' : 'radio';
+      let labelText = q.type === 'BS' ? parseContentWithImages(String(optText)) : `<strong>${key}.</strong> ${parseContentWithImages(String(optText))}`;
+
+      optDiv.innerHTML = `
+        <input type="${inputType}" name="option" value="${key}" ${isSelected ? 'checked' : ''}>
+        <div style="flex: 1;">${labelText}</div>
+      `;
+
+      optDiv.onclick = () => handleOptionSelect(q.type, key);
+      optionsContainer.appendChild(optDiv);
+    });
+
+    document.getElementById('btn-prev').disabled = index === 0;
+    document.getElementById('btn-next').disabled = index === questionsData.length - 1;
+
+    renderNavGrid();
+    checkSubmitRequirement();
+  }
+
+  function handleOptionSelect(type, key) {
+    if (type === 'PGK') {
+      let selectedArr = userAnswers[currentIndex] || [];
+      if (selectedArr.includes(key)) {
+        selectedArr = selectedArr.filter(k => k !== key);
+      } else {
+        selectedArr.push(key);
+      }
+      userAnswers[currentIndex] = selectedArr;
+    } else {
+      userAnswers[currentIndex] = key;
+    }
+    renderQuestion(currentIndex);
+  }
+
+  function changeQuestion(direction) {
+    const target = currentIndex + direction;
+    if (target >= 0 && target < questionsData.length) {
+      renderQuestion(target);
+    }
+  }
+
+  function renderNavGrid() {
+    const container = document.getElementById('nav-grid-container');
+    container.innerHTML = '';
+
+    questionsData.forEach((q, idx) => {
+      const btn = document.createElement('button');
+      btn.className = 'nav-btn';
+      btn.innerText = idx + 1;
+
+      const ans = userAnswers[idx];
+      const isAnswered = Array.isArray(ans) ? ans.length > 0 : !!ans;
+
+      if (isAnswered) btn.classList.add('answered');
+      if (idx === currentIndex) btn.classList.add('active');
+
+      btn.onclick = () => renderQuestion(idx);
+      container.appendChild(btn);
+    });
+  }
+
+  function checkSubmitRequirement() {
+    const answeredCount = Object.keys(userAnswers).filter(k => {
+      const ans = userAnswers[k];
+      return Array.isArray(ans) ? ans.length > 0 : !!ans;
+    }).length;
+
+    document.getElementById('btn-submit').disabled = answeredCount < questionsData.length;
+  }
+
+  /* Penanganan Popup Modal Universal */
+  function showCustomPopup(title, description, iconName = 'alert-triangle', iconColor = 'var(--danger)') {
+    isModalOpen = true;
+
+    document.getElementById('modal-title').innerText = title;
+    document.getElementById('modal-desc').innerText = description;
+
+    const iconElem = document.getElementById('modal-icon');
+    iconElem.setAttribute('data-lucide', iconName);
+    iconElem.style.color = iconColor;
+
+    document.getElementById('alert-modal').classList.remove('hidden');
+    lucide.createIcons();
+  }
+
+  function closePopupModal() {
+    document.getElementById('alert-modal').classList.add('hidden');
+
+    if (isExamActive) {
+      requestFullScreenMode();
+    }
+
+    setTimeout(() => {
+      isModalOpen = false;
+    }, 500);
+  }
+
+  /* Anti Kecurangan Guard */
+  function setupAntiCheatGuard() {
+    document.addEventListener('visibilitychange', () => {
+      if (!isExamActive || isModalOpen) return;
+      if (document.hidden) {
+        triggerCheatViolation('Meninggalkan halaman / berpindah aplikasi.');
+      }
+    });
+
+    window.addEventListener('blur', () => {
+      if (!isExamActive || isModalOpen) return;
+      triggerCheatViolation('Fokus layar hilang (klik di luar aplikasi / split screen).');
+    });
+
+    window.addEventListener('resize', () => {
+      if (!isExamActive || isModalOpen) return;
+      const ratio = window.innerHeight / window.screen.height;
+      if (ratio < 0.75) {
+        triggerCheatViolation('Ukuran layar tidak valid (Terdeteksi Layar Terbelah / Split-Screen).');
+      }
+    });
+  }
+
+  function requestFullScreenMode() {
+    const elem = document.documentElement;
+    if (elem.requestFullscreen) {
+      elem.requestFullscreen().catch(() => {});
+    } else if (elem.webkitRequestFullscreen) {
+      elem.webkitRequestFullscreen();
+    }
+  }
+
+  function triggerCheatViolation(reason) {
+    if (isModalOpen) return;
+
+    cheatCount++;
+    cheatLog.push(`[${new Date().toLocaleTimeString()}] ${reason}`);
+
+    if (cheatCount >= 4) {
+      autoSubmitExam('Didiskualifikasi: Pelanggaran Ke-4 (' + reason + ')');
+    } else {
+      showCustomPopup(
+        `Peringatan Ke-${cheatCount}`,
+        `Terdeteksi pelanggaran: ${reason}\n\nIni adalah Peringatan Ke-${cheatCount}. Jika Anda melakukan pelanggaran hingga 4 kali, sistem akan langsung menyelesaikan ujian Anda secara otomatis!`,
+        'alert-triangle',
+        'var(--danger)'
+      );
+    }
+  }
+
+  function confirmSubmitExam() {
+    if (confirm('Apakah Anda yakin ingin menyelesaikan ujian ini?')) {
+      autoSubmitExam('Selesai Normal');
+    }
+  }
+
+  function autoSubmitExam(cheatStatus) {
+    isExamActive = false;
+    isModalOpen = true;
+    clearInterval(timerInterval);
+    document.getElementById('alert-modal').classList.add('hidden');
+
+    showScreen('screen-loading');
+
+    const payload = {
+      studentName: selectedStudent.name,
+      studentClass: selectedStudent.class,
+      userAnswers: userAnswers,
+      questions: questionsData,
+      cheatStatus: cheatStatus + (cheatLog.length ? ` | Log: ${cheatLog.join('; ')}` : '')
+    };
+
+    google.script.run.withSuccessHandler(renderResult).submitAnswers(payload);
+  }
+
+  function renderResult(res) {
+    showScreen('screen-result');
+    document.getElementById('timer-box').classList.add('hidden');
+
+    document.getElementById('res-score').innerText = res.finalScore;
+    document.getElementById('res-correct').innerText = res.correctCount;
+    document.getElementById('res-total').innerText = res.totalQuestions;
+    document.getElementById('res-cheat-status').innerText = res.cheatStatus;
+
+    lucide.createIcons();
+  }
+
+  function showScreen(id) {
+    const screens = ['screen-loading', 'screen-login', 'screen-instructions', 'screen-exam', 'screen-result'];
+    screens.forEach(s => {
+      document.getElementById(s).classList.add('hidden');
+    });
+    document.getElementById(id).classList.remove('hidden');
+  }
+</script>
