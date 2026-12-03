@@ -102,19 +102,33 @@
       </header>
 
       <div class="content-body">
-        <div class="pill-tabs">
-          <button class="pill-tab active" data-qtype="PG" onclick="selectQuestionType('PG')">
-            Pilihan Ganda (Soal1) <span id="count-pg" class="pill-count">0</span>
-          </button>
-          <button class="pill-tab" data-qtype="PGK" onclick="selectQuestionType('PGK')">
-            Pilihan Ganda Kompleks (Soal2) <span id="count-pgk" class="pill-count">0</span>
-          </button>
-          <button class="pill-tab" data-qtype="BS" onclick="selectQuestionType('BS')">
-            Benar / Salah (Soal3) <span id="count-bs" class="pill-count">0</span>
-          </button>
+        <div class="soal-top-bar">
+          <div class="pill-tabs">
+            <button class="pill-tab active" data-qtype="PG" onclick="selectQuestionType('PG')">
+              Pilihan Ganda (Soal1) <span id="count-pg" class="pill-count">0</span>
+            </button>
+            <button class="pill-tab" data-qtype="PGK" onclick="selectQuestionType('PGK')">
+              Pilihan Ganda Kompleks (Soal2) <span id="count-pgk" class="pill-count">0</span>
+            </button>
+            <button class="pill-tab" data-qtype="BS" onclick="selectQuestionType('BS')">
+              Benar / Salah (Soal3) <span id="count-bs" class="pill-count">0</span>
+            </button>
+          </div>
+
+          <div class="soal-actions">
+            <button type="button" class="btn btn-outline btn-sm" onclick="downloadQuestionTemplate()">
+              <i data-lucide="file-spreadsheet"></i> Template CSV
+            </button>
+            <button type="button" class="btn btn-outline btn-sm" onclick="exportQuestionsCsv()">
+              <i data-lucide="download"></i> Export CSV
+            </button>
+            <button type="button" class="btn btn-primary btn-sm" onclick="openImportSoalModal()">
+              <i data-lucide="upload"></i> Import Soal
+            </button>
+          </div>
         </div>
 
-        <div class="card">
+        <div class="card card-compact">
           <div class="card-header">
             <div class="card-title" id="q-form-title"><i data-lucide="plus-circle"></i> Tambah Soal Pilihan Ganda (Soal1)</div>
             <button id="btn-cancel-edit-q" class="btn btn-outline btn-sm hidden" onclick="resetQuestionForm()">
@@ -122,73 +136,91 @@
             </button>
           </div>
 
-          <form id="question-form" onsubmit="handleSaveQuestion(event)">
+          <form id="question-form" class="compact-form" onsubmit="handleSaveQuestion(event)">
             <input type="hidden" id="q-edit-row" value="">
 
             <div class="form-group">
-              <label for="q-text">Teks Pertanyaan (dapat menyisipkan URL gambar https://...)</label>
-              <textarea id="q-text" class="form-control" placeholder="Tulis pertanyaan di sini..." oninput="updateQuestionPreview()" required></textarea>
+              <label for="q-text">Pertanyaan <span style="font-weight:400;color:var(--text-muted);">(opsional sisipkan URL gambar https://...)</span></label>
+              <textarea id="q-text" class="form-control" rows="2" placeholder="Tulis pertanyaan di sini..." oninput="updateQuestionPreview()" required></textarea>
               <div id="q-image-preview"></div>
             </div>
 
-            <div id="q-options-wrapper" class="form-grid">
-              <div class="form-group">
-                <label for="q-opt-a">Opsi A (Wajib)</label>
-                <input type="text" id="q-opt-a" class="form-control" placeholder="Pilihan A">
+            <div id="q-options-wrapper" class="option-grid">
+              <div class="option-field">
+                <span class="option-tag" title="Wajib diisi">A*</span>
+                <input type="text" id="q-opt-a" placeholder="Pilihan A (wajib)">
               </div>
-              <div class="form-group">
-                <label for="q-opt-b">Opsi B (Wajib)</label>
-                <input type="text" id="q-opt-b" class="form-control" placeholder="Pilihan B">
+              <div class="option-field">
+                <span class="option-tag" title="Wajib diisi">B*</span>
+                <input type="text" id="q-opt-b" placeholder="Pilihan B (wajib)">
               </div>
-              <div class="form-group">
-                <label for="q-opt-c">Opsi C</label>
-                <input type="text" id="q-opt-c" class="form-control" placeholder="Pilihan C">
+              <div class="option-field">
+                <span class="option-tag">C</span>
+                <input type="text" id="q-opt-c" placeholder="Pilihan C (opsional)">
               </div>
-              <div class="form-group">
-                <label for="q-opt-d">Opsi D</label>
-                <input type="text" id="q-opt-d" class="form-control" placeholder="Pilihan D">
+              <div class="option-field">
+                <span class="option-tag">D</span>
+                <input type="text" id="q-opt-d" placeholder="Pilihan D (opsional)">
               </div>
-              <div class="form-group">
-                <label for="q-opt-e">Opsi E</label>
-                <input type="text" id="q-opt-e" class="form-control" placeholder="Pilihan E">
-              </div>
-            </div>
-
-            <div class="form-group">
-              <label>Kunci Jawaban</label>
-              <div id="q-answer-pg" class="answer-choice-group">
-                <label class="choice-chip"><input type="radio" name="ans-pg" value="A"> A</label>
-                <label class="choice-chip"><input type="radio" name="ans-pg" value="B"> B</label>
-                <label class="choice-chip"><input type="radio" name="ans-pg" value="C"> C</label>
-                <label class="choice-chip"><input type="radio" name="ans-pg" value="D"> D</label>
-                <label class="choice-chip"><input type="radio" name="ans-pg" value="E"> E</label>
-              </div>
-
-              <div id="q-answer-pgk" class="answer-choice-group hidden">
-                <label class="choice-chip"><input type="checkbox" name="ans-pgk" value="A"> A</label>
-                <label class="choice-chip"><input type="checkbox" name="ans-pgk" value="B"> B</label>
-                <label class="choice-chip"><input type="checkbox" name="ans-pgk" value="C"> C</label>
-                <label class="choice-chip"><input type="checkbox" name="ans-pgk" value="D"> D</label>
-                <label class="choice-chip"><input type="checkbox" name="ans-pgk" value="E"> E</label>
-              </div>
-
-              <div id="q-answer-bs" class="answer-choice-group hidden">
-                <label class="choice-chip"><input type="radio" name="ans-bs" value="BENAR"> BENAR</label>
-                <label class="choice-chip"><input type="radio" name="ans-bs" value="SALAH"> SALAH</label>
+              <div class="option-field">
+                <span class="option-tag">E</span>
+                <input type="text" id="q-opt-e" placeholder="Pilihan E (opsional)">
               </div>
             </div>
 
-            <button id="btn-save-q" type="submit" class="btn btn-primary">
-              <i data-lucide="save"></i> Simpan Soal
-            </button>
+            <div class="form-footer-bar">
+              <div class="answer-inline">
+                <span class="answer-inline-label">Kunci:</span>
+                <div id="q-answer-pg" class="answer-choice-group">
+                  <label class="choice-chip"><input type="radio" name="ans-pg" value="A"> A</label>
+                  <label class="choice-chip"><input type="radio" name="ans-pg" value="B"> B</label>
+                  <label class="choice-chip"><input type="radio" name="ans-pg" value="C"> C</label>
+                  <label class="choice-chip"><input type="radio" name="ans-pg" value="D"> D</label>
+                  <label class="choice-chip"><input type="radio" name="ans-pg" value="E"> E</label>
+                </div>
+
+                <div id="q-answer-pgk" class="answer-choice-group hidden">
+                  <label class="choice-chip"><input type="checkbox" name="ans-pgk" value="A"> A</label>
+                  <label class="choice-chip"><input type="checkbox" name="ans-pgk" value="B"> B</label>
+                  <label class="choice-chip"><input type="checkbox" name="ans-pgk" value="C"> C</label>
+                  <label class="choice-chip"><input type="checkbox" name="ans-pgk" value="D"> D</label>
+                  <label class="choice-chip"><input type="checkbox" name="ans-pgk" value="E"> E</label>
+                </div>
+
+                <div id="q-answer-bs" class="answer-choice-group hidden">
+                  <label class="choice-chip"><input type="radio" name="ans-bs" value="BENAR"> BENAR</label>
+                  <label class="choice-chip"><input type="radio" name="ans-bs" value="SALAH"> SALAH</label>
+                </div>
+              </div>
+
+              <button id="btn-save-q" type="submit" class="btn btn-primary btn-sm">
+                <i data-lucide="save"></i> Simpan Soal
+              </button>
+            </div>
           </form>
         </div>
 
-        <div class="card">
+        <div class="card card-compact">
           <div class="card-header">
             <div class="card-title"><i data-lucide="list-checks"></i> Bank Soal (<span id="q-list-label">Pilihan Ganda</span>)</div>
-            <input type="text" id="q-search" class="form-control" style="max-width: 260px;" placeholder="Cari isi soal..." oninput="renderQuestionsTable()">
+            <span id="q-filter-count" class="badge badge-info tabular">0 / 0 Soal</span>
           </div>
+
+          <div class="toolbar">
+            <input type="text" id="q-search" class="form-control search-input" placeholder="Cari pertanyaan atau teks opsi..." oninput="renderQuestionsTable()">
+            <select id="q-filter-answer" class="form-control" onchange="renderQuestionsTable()">
+              <option value="">Semua Kunci</option>
+            </select>
+            <select id="q-filter-media" class="form-control" onchange="renderQuestionsTable()">
+              <option value="">Semua Media</option>
+              <option value="image">Dengan Gambar (URL)</option>
+              <option value="text">Teks Saja</option>
+            </select>
+            <button id="btn-reset-q-filter" type="button" class="btn btn-outline btn-sm hidden" onclick="resetQuestionFilters()">
+              <i data-lucide="rotate-ccw"></i> Reset
+            </button>
+          </div>
+
           <div class="table-wrap">
             <table>
               <thead>
@@ -206,6 +238,52 @@
         </div>
       </div>
     </main>
+  </div>
+
+  <!-- MODAL: IMPORT SOAL (CSV / COPY-PASTE) -->
+  <div id="import-soal-modal" class="modal-overlay hidden">
+    <div class="modal-box modal-lg">
+      <div class="modal-head">
+        <h3>Import Soal Massal (CSV / Copy-Paste Spreadsheet)</h3>
+        <button class="btn btn-outline btn-sm" onclick="closeModal('import-soal-modal')"><i data-lucide="x"></i></button>
+      </div>
+      <div class="modal-body">
+        <div class="form-grid" style="margin-bottom: 10px;">
+          <div class="form-group" style="margin-bottom: 0;">
+            <label for="imp-q-type">Jenis Soal Tujuan</label>
+            <select id="imp-q-type" class="form-control" onchange="parseImportInput()">
+              <option value="PG">Pilihan Ganda (Soal1)</option>
+              <option value="PGK">Pilihan Ganda Kompleks (Soal2)</option>
+              <option value="BS">Benar / Salah (Soal3)</option>
+            </select>
+          </div>
+          <div class="form-group" style="margin-bottom: 0;">
+            <label for="imp-file-input">Upload File (.csv / .txt)</label>
+            <input type="file" id="imp-file-input" class="form-control" accept=".csv,.txt,.tsv" onchange="handleImportFileSelect(event)">
+          </div>
+        </div>
+
+        <p id="imp-format-hint" style="font-size: 0.78rem; color: var(--text-muted); margin-bottom: 8px;"></p>
+
+        <div class="form-group" style="margin-bottom: 8px;">
+          <label for="imp-raw-text">Atau Tempel Data CSV / Tabel dari Excel / Google Sheets</label>
+          <textarea id="imp-raw-text" class="form-control" style="min-height: 120px; font-family: ui-monospace, monospace; font-size: 0.8rem;" placeholder="Tempel isi CSV/TSV di sini..." oninput="parseImportInput()"></textarea>
+        </div>
+
+        <label style="display: inline-flex; align-items: center; gap: 6px; font-size: 0.82rem; font-weight: 500; cursor: pointer;">
+          <input type="checkbox" id="imp-skip-dup" checked>
+          Lewati soal jika teks pertanyaan sudah ada di Spreadsheet
+        </label>
+
+        <div id="imp-preview-box" class="import-summary hidden"></div>
+      </div>
+      <div class="modal-foot">
+        <button type="button" class="btn btn-outline" onclick="closeModal('import-soal-modal')">Batal</button>
+        <button id="btn-run-import" type="button" class="btn btn-primary" onclick="submitImportQuestions()" disabled>
+          <i data-lucide="upload"></i> Impor Sekarang
+        </button>
+      </div>
+    </div>
   </div>
 
   <!-- MODAL: GANTI PASSWORD ADMIN -->

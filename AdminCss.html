@@ -343,6 +343,78 @@
 
   .two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
 
+  /* Compact Question Form & Import/Export */
+  .soal-top-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+    margin-bottom: 14px;
+  }
+  .soal-top-bar .pill-tabs { margin-bottom: 0; }
+  .soal-actions { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+
+  .card-compact { padding: 14px 16px; margin-bottom: 14px; }
+  .card-compact .card-header { margin-bottom: 10px; }
+  .compact-form .form-group { margin-bottom: 10px; }
+  .compact-form textarea.form-control { min-height: 62px; padding: 7px 10px; }
+
+  .option-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px 10px; margin-bottom: 10px; }
+  .option-field {
+    display: flex;
+    align-items: center;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    background: #fff;
+    overflow: hidden;
+    transition: border-color 0.15s;
+  }
+  .option-field:focus-within { border-color: var(--accent); }
+  .option-tag {
+    background: var(--surface-subtle);
+    color: var(--text);
+    font-size: 0.76rem;
+    font-weight: 600;
+    padding: 7px 10px;
+    border-right: 1px solid var(--border);
+    min-width: 38px;
+    text-align: center;
+    user-select: none;
+  }
+  .option-field input {
+    border: none;
+    outline: none;
+    padding: 7px 10px;
+    font-size: 0.85rem;
+    width: 100%;
+    background: transparent;
+    color: var(--text);
+  }
+
+  .form-footer-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+    padding-top: 10px;
+    border-top: 1px solid var(--border);
+  }
+  .answer-inline { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .answer-inline-label { font-size: 0.8rem; font-weight: 600; color: var(--text); }
+  .compact-form .answer-choice-group { margin-top: 0; gap: 6px; }
+  .compact-form .choice-chip { padding: 4px 10px; font-size: 0.8rem; }
+
+  .import-summary {
+    background: var(--surface-subtle);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 10px 12px;
+    font-size: 0.82rem;
+    margin-top: 10px;
+  }
+
   /* Modal */
   .modal-overlay {
     position: fixed;
@@ -423,7 +495,7 @@
   .print-sign-box { text-align: center; min-width: 220px; font-size: 12px; }
 
   @media (max-width: 900px) {
-    .two-col, .form-grid { grid-template-columns: 1fr; }
+    .two-col, .form-grid, .option-grid { grid-template-columns: 1fr; }
     .topbar { padding: 12px 16px; }
     .content-body { padding: 16px; }
     .topbar-sub { max-width: 220px; }

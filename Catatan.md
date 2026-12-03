@@ -424,3 +424,15 @@ cmd.exe /c npx @google/clasp deploy -i AKfycbzmcrccT64CmDy5hcSJB_vcCN4BhNQuHwEcw
 - **Perbaikan:**
   - `#login-screen` disembunyikan secara default (`class="login-wrapper hidden"`) pada [`AdminMonitoring.html`](file:///d:/Downloads/Share-DKV%20F/COBA/3.%20CAT%20Sederhana/AdminMonitoring.html), [`AdminSoal.html`](file:///d:/Downloads/Share-DKV%20F/COBA/3.%20CAT%20Sederhana/AdminSoal.html), [`AdminMurid.html`](file:///d:/Downloads/Share-DKV%20F/COBA/3.%20CAT%20Sederhana/AdminMurid.html), dan [`AdminCetak.html`](file:///d:/Downloads/Share-DKV%20F/COBA/3.%20CAT%20Sederhana/AdminCetak.html).
   - [`AdminCommonJs.html`](file:///d:/Downloads/Share-DKV%20F/COBA/3.%20CAT%20Sederhana/AdminCommonJs.html) menjalankan `bootstrapAdminView()` secara sinkron: jika sesi admin tersimpan, langsung masuk ke `#app-shell` (beserta cache header `cat_admin_settings`) dan memuat data via 1x RPC `adminGetDashboardData(adminPass)`; hanya menampilkan `#login-screen` bila belum login atau sesi/password tidak lagi valid.
+
+---
+
+## 13. Pembaruan Versi `v3.6` — Form Soal Ringkas, Filter Per Jenis Soal, & Ekspor-Impor CSV
+
+- **Form Input Soal Kompak ([AdminCss.html](file:///d:/Downloads/Share-DKV%20F/COBA/3.%20CAT%20Sederhana/AdminCss.html), [AdminSoal.html](file:///d:/Downloads/Share-DKV%20F/COBA/3.%20CAT%20Sederhana/AdminSoal.html)):**
+  - Tata letak rapat (`.card-compact`, `.compact-form`), textarea ringkas, opsi `A*`–`E` menggunakan `.option-grid` 2 kolom ber-prefix tag, serta baris `.form-footer-bar` yang menyatukan pilihan **Kunci** dan tombol **Simpan Soal**.
+- **Filter Bank Soal Per Jenis ([AdminSoalJs.html](file:///d:/Downloads/Share-DKV%20F/COBA/3.%20CAT%20Sederhana/AdminSoalJs.html)):**
+  - Pencarian kata kunci di pertanyaan dan seluruh opsi `A`–`E`, filter **Kunci Jawaban dinamis** (`A`–`E` untuk PG; mengandung `A`–`E` / `2 Jawaban` / `3+ Jawaban` untuk PGK; `BENAR`/`SALAH` untuk BS), serta filter **Media** (`Dengan Gambar` / `Teks Saja`).
+- **Ekspor & Impor Soal Massal ([Code.gs](file:///d:/Downloads/Share-DKV%20F/COBA/3.%20CAT%20Sederhana/Code.gs), [AdminSoalJs.html](file:///d:/Downloads/Share-DKV%20F/COBA/3.%20CAT%20Sederhana/AdminSoalJs.html)):**
+  - Unduh **Template CSV** & **Export CSV** sesuai jenis dan filter aktif (UTF-8 BOM).
+  - Modal **Import Soal** mendukung upload `.csv`/`.txt`/`.tsv` maupun *copy-paste* dari Excel/Sheets (otomatis mendeteksi `,`, `;`, dan Tab), validasi pratinjau per baris, opsi lewati duplikat, dan penulisan batch server-side via `adminBulkAddQuestions()` dengan `LockService`.

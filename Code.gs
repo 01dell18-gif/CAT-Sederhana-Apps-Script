@@ -722,6 +722,87 @@ function adminAddQuestion(adminPass, qData) {
   }
 }
 
+function adminBulkAddQuestions(adminPass, type, questionsList, skipDuplicates) {
+  verifyAdminPassword_(adminPass);
+  const lock = LockService.getScriptLock();
+  lock.waitLock(15000);
+  try {
+    const cfg = getQuestionSheetConfig_(type);
+    if (!Array.isArray(questionsList) || questionsList.length === 0) {
+      throw new Error('Daftar soal yang akan diimpor kosong.');
+    }
+
+    const ss = SpreadsheetApp.getActiveSpreadsheet();
+    let sheet = ss.getSheetByName(cfg.sheetName);
+    if (!sheet) {
+      setupDatabaseSheets();
+      sheet = ss.getSheetByName(cfg.sheetName);
+    }
+
+    const avoidDup = skipDuplicates !== false;
+    const existingQuestions = new Set();
+    if (avoidDup && sheet.getLastRow() > 1) {
+      const existingRows = sheet.getRange(2, 1, sheet.getLastRow() - 1, 1).getValues();
+      existingRows.forEach(r => {
+        const q = String(r[0] || '').trim().toLowerCase();
+        if (q) existingQuestions.add(q);
+      });
+    }
+
+    const toAppend = [];
+    const errors = [];
+    let skippedCount = 0;
+
+    questionsList.forEach((item, i) => {
+      try {
+        const questionText = String((item && item.question) || '').trim();
+        if (!questionText) throw new Error('Teks soal kosong');
+
+        const qKey = questionText.toLowerCase();
+        if (avoidDup && existingQuestions.has(qKey)) {
+          skippedCount++;
+          return;
+        }
+
+        const normalizedAns = normalizeAnswer_(cfg.type, item && item.answer);
+
+        if (cfg.type === 'BS') {
+          toAppend.push([questionText, normalizedAns]);
+        } else {
+          const optA = String((item && item.A) || '').trim();
+          const optB = String((item && item.B) || '').trim();
+          const optC = String((item && item.C) || '').trim();
+          const optD = String((item && item.D) || '').trim();
+          const optE = String((item && item.E) || '').trim();
+          if (!optA || !optB) {
+            throw new Error('Opsi A dan Opsi B wajib diisi');
+          }
+          toAppend.push([questionText, optA, optB, optC, optD, optE, normalizedAns]);
+        }
+
+        if (avoidDup) existingQuestions.add(qKey);
+      } catch (err) {
+        skippedCount++;
+        errors.push(`Baris ${i + 1}: ${err.message}`);
+      }
+    });
+
+    if (toAppend.length > 0) {
+      const startRow = sheet.getLastRow() + 1;
+      sheet.getRange(startRow, 1, toAppend.length, toAppend[0].length).setValues(toAppend);
+    }
+
+    return {
+      success: true,
+      addedCount: toAppend.length,
+      skippedCount: skippedCount,
+      errors: errors
+    };
+  } finally {
+    lock.releaseLock();
+  }
+}
+
 function adminUpdateQuestion(adminPass, qData) {
   verifyAdminPassword_(adminPass);
   const lock = LockService.getScriptLock();

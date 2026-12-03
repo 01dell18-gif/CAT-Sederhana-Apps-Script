@@ -1,7 +1,9 @@
 <script>
   let activeQuestionType = 'PG';
+  let parsedImportQuestions = [];
 
   window.onDashboardDataLoaded = function () {
+    populateQuestionFilterOptions();
     renderQuestionsUI();
   };
 
@@ -10,8 +12,89 @@
     document.querySelectorAll('.pill-tab[data-qtype]').forEach(btn => {
       btn.classList.toggle('active', btn.dataset.qtype === type);
     });
+    resetQuestionFilters(true);
+    populateQuestionFilterOptions();
     resetQuestionForm();
     renderQuestionsUI();
+  }
+
+  function populateQuestionFilterOptions() {
+    const sel = document.getElementById('q-filter-answer');
+    if (!sel) return;
+    const prev = sel.value;
+    let opts = [{ val: '', label: 'Semua Kunci' }];
+
+    if (activeQuestionType === 'PG') {
+      opts = opts.concat(['A', 'B', 'C', 'D', 'E'].map(k => ({ val: k, label: `Kunci ${k}` })));
+    } else if (activeQuestionType === 'PGK') {
+      opts = opts.concat(
+        ['A', 'B', 'C', 'D', 'E'].map(k => ({ val: k, label: `Mengandung ${k}` }))
+      ).concat([
+        { val: 'LEN_2', label: '2 Jawaban' },
+        { val: 'LEN_3PLUS', label: '3+ Jawaban' }
+      ]);
+    } else if (activeQuestionType === 'BS') {
+      opts.push({ val: 'BENAR', label: 'Kunci BENAR' });
+      opts.push({ val: 'SALAH', label: 'Kunci SALAH' });
+    }
+
+    sel.innerHTML = opts.map(o => `<option value="${o.val}">${o.label}</option>`).join('');
+    if (opts.some(o => o.val === prev)) {
+      sel.value = prev;
+    }
+  }
+
+  function resetQuestionFilters(skipRender) {
+    const searchEl = document.getElementById('q-search');
+    const ansEl = document.getElementById('q-filter-answer');
+    const mediaEl = document.getElementById('q-filter-media');
+    if (searchEl) searchEl.value = '';
+    if (ansEl) ansEl.value = '';
+    if (mediaEl) mediaEl.value = '';
+    if (!skipRender) {
+      renderQuestionsTable();
+    }
+  }
+
+  function getFilteredQuestions() {
+    const list = (dashboardData.questions && dashboardData.questions[activeQuestionType]) || [];
+    const search = (document.getElementById('q-search').value || '').trim().toLowerCase();
+    const ansFilter = (document.getElementById('q-filter-answer').value || '').trim();
+    const mediaFilter = (document.getElementById('q-filter-media').value || '').trim();
+
+    const filtered = list.filter(q => {
+      if (search) {
+        const haystack = [q.question, q.A, q.B, q.C, q.D, q.E].join(' ').toLowerCase();
+        if (!haystack.includes(search)) return false;
+      }
+
+      if (ansFilter) {
+        const ansStr = String(q.answer || '').trim().toUpperCase();
+        if (activeQuestionType === 'PG' || activeQuestionType === 'BS') {
+          if (ansStr !== ansFilter) return false;
+        } else if (activeQuestionType === 'PGK') {
+          const parts = ansStr.split(',').map(s => s.trim()).filter(Boolean);
+          if (ansFilter === 'LEN_2') {
+            if (parts.length !== 2) return false;
+          } else if (ansFilter === 'LEN_3PLUS') {
+            if (parts.length < 3) return false;
+          } else if (!parts.includes(ansFilter)) {
+            return false;
+          }
+        }
+      }
+
+      if (mediaFilter) {
+        const combined = [q.question, q.A, q.B, q.C, q.D, q.E].join(' ');
+        const hasUrl = /https?:\/\/[^\s<]+/i.test(combined);
+        if (mediaFilter === 'image' && !hasUrl) return false;
+        if (mediaFilter === 'text' && hasUrl) return false;
+      }
+
+      return true;
+    });
+
+    return { list, filtered, hasActiveFilter: Boolean(search || ansFilter || mediaFilter) };
   }
 
   function renderQuestionsUI() {
@@ -47,7 +130,7 @@
     const text = document.getElementById('q-text').value;
     const previewEl = document.getElementById('q-image-preview');
     if (/https?:\/\/[^\s<]+/i.test(text)) {
-      previewEl.innerHTML = `<div style="margin-top:8px;font-size:0.76rem;color:var(--text-muted);">Pratinjau Soal:</div>${renderTextWithImages(text)}`;
+      previewEl.innerHTML = `<div style="margin-top:6px;font-size:0.75rem;color:var(--text-muted);">Pratinjau Gambar:</div>${renderTextWithImages(text)}`;
     } else {
       previewEl.innerHTML = '';
     }
@@ -73,10 +156,13 @@
     const item = list.find(q => q.rowIndex === rowIndex);
     if (!item) return;
 
-    activeQuestionType = type;
-    document.querySelectorAll('.pill-tab[data-qtype]').forEach(btn => {
-      btn.classList.toggle('active', btn.dataset.qtype === type);
-    });
+    if (activeQuestionType !== type) {
+      activeQuestionType = type;
+      document.querySelectorAll('.pill-tab[data-qtype]').forEach(btn => {
+        btn.classList.toggle('active', btn.dataset.qtype === type);
+      });
+      populateQuestionFilterOptions();
+    }
 
     document.getElementById('q-edit-row').value = String(item.rowIndex);
     document.getElementById('q-text').value = item.question;
@@ -176,14 +262,16 @@
   }
 
   function renderQuestionsTable() {
-    const list = (dashboardData.questions && dashboardData.questions[activeQuestionType]) || [];
-    const search = document.getElementById('q-search').value.trim().toLowerCase();
-    const filtered = list.filter(q => !search || q.question.toLowerCase().includes(search));
+    const { list, filtered, hasActiveFilter } = getFilteredQuestions();
     const isBS = activeQuestionType === 'BS';
     const tbody = document.getElementById('q-table-body');
 
+    document.getElementById('q-filter-count').textContent = `${filtered.length} / ${list.length} Soal`;
+    document.getElementById('btn-reset-q-filter').classList.toggle('hidden', !hasActiveFilter);
+
     if (filtered.length === 0) {
-      tbody.innerHTML = `<tr><td colspan="${isBS ? 4 : 5}" style="text-align:center;color:var(--text-muted);padding:24px;">Belum ada soal untuk kategori ini.</td></tr>`;
+      const msg = list.length === 0 ? 'Belum ada soal untuk kategori ini.' : 'Tidak ada soal yang cocok dengan filter.';
+      tbody.innerHTML = `<tr><td colspan="${isBS ? 4 : 5}" style="text-align:center;color:var(--text-muted);padding:24px;">${msg}</td></tr>`;
       return;
     }
 
@@ -209,5 +297,285 @@
       `;
     }).join('');
     refreshIcons();
+  }
+
+  /* ======================== EKSPOR & IMPOR SOAL ======================== */
+  function toCsvCell(val) {
+    return `"${String(val === undefined || val === null ? '' : val).replace(/"/g, '""')}"`;
+  }
+
+  function triggerCsvDownload(filename, rows) {
+    const csvContent = '\uFEFF' + rows.map(r => r.map(toCsvCell).join(',')).join('\r\n');
+    const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = filename;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+  }
+
+  function downloadQuestionTemplate() {
+    if (activeQuestionType === 'BS') {
+      triggerCsvDownload('template-soal-BS-Soal3.csv', [
+        ['Soal', 'Jawaban'],
+        ['Contoh pernyataan Benar atau Salah.', 'BENAR']
+      ]);
+      return;
+    }
+    const sampleAns = activeQuestionType === 'PGK' ? 'A, C' : 'B';
+    const filename = activeQuestionType === 'PGK' ? 'template-soal-PGK-Soal2.csv' : 'template-soal-PG-Soal1.csv';
+    triggerCsvDownload(filename, [
+      ['Soal', 'A', 'B', 'C', 'D', 'E', 'Jawaban'],
+      ['Contoh teks pertanyaan di sini...', 'Pilihan A', 'Pilihan B', 'Pilihan C', 'Pilihan D', 'Pilihan E', sampleAns]
+    ]);
+  }
+
+  function exportQuestionsCsv() {
+    const { filtered } = getFilteredQuestions();
+    if (filtered.length === 0) {
+      showToast('Tidak ada soal yang dapat diexport untuk filter/jenis saat ini.', 'error');
+      return;
+    }
+
+    const dateTag = new Date().toISOString().slice(0, 10);
+    if (activeQuestionType === 'BS') {
+      const rows = [['Soal', 'Jawaban']];
+      filtered.forEach(q => rows.push([q.question, q.answer]));
+      triggerCsvDownload(`bank-soal-BS-${dateTag}.csv`, rows);
+      showToast(`Berhasil mengexport ${filtered.length} soal BS.`, 'success');
+      return;
+    }
+
+    const rows = [['Soal', 'A', 'B', 'C', 'D', 'E', 'Jawaban']];
+    filtered.forEach(q => rows.push([q.question, q.A, q.B, q.C, q.D, q.E, q.answer]));
+    triggerCsvDownload(`bank-soal-${activeQuestionType}-${dateTag}.csv`, rows);
+    showToast(`Berhasil mengexport ${filtered.length} soal ${activeQuestionType}.`, 'success');
+  }
+
+  function detectDelimiter(text) {
+    const firstLine = (String(text || '').split(/\r?\n/)[0] || '');
+    const countOutsideQuotes = (line, delim) => {
+      let inQ = false;
+      let count = 0;
+      for (let i = 0; i < line.length; i++) {
+        if (line[i] === '"') inQ = !inQ;
+        else if (!inQ && line[i] === delim) count++;
+      }
+      return count;
+    };
+    const tabCount = countOutsideQuotes(firstLine, '\t');
+    const semiCount = countOutsideQuotes(firstLine, ';');
+    const commaCount = countOutsideQuotes(firstLine, ',');
+    if (tabCount > semiCount && tabCount > commaCount) return '\t';
+    if (semiCount > commaCount) return ';';
+    return ',';
+  }
+
+  function parseDelimitedText(rawText) {
+    const text = String(rawText || '').replace(/^\uFEFF/, '');
+    if (!text.trim()) return [];
+    const delimiter = detectDelimiter(text);
+    const rows = [];
+    let currentRow = [];
+    let currentCell = '';
+    let inQuotes = false;
+
+    for (let i = 0; i < text.length; i++) {
+      const ch = text[i];
+      const next = text[i + 1];
+
+      if (inQuotes) {
+        if (ch === '"' && next === '"') {
+          currentCell += '"';
+          i++;
+        } else if (ch === '"') {
+          inQuotes = false;
+        } else {
+          currentCell += ch;
+        }
+      } else {
+        if (ch === '"') {
+          inQuotes = true;
+        } else if (ch === delimiter) {
+          currentRow.push(currentCell);
+          currentCell = '';
+        } else if (ch === '\r' && next === '\n') {
+          currentRow.push(currentCell);
+          rows.push(currentRow);
+          currentRow = [];
+          currentCell = '';
+          i++;
+        } else if (ch === '\n' || ch === '\r') {
+          currentRow.push(currentCell);
+          rows.push(currentRow);
+          currentRow = [];
+          currentCell = '';
+        } else {
+          currentCell += ch;
+        }
+      }
+    }
+
+    if (currentCell.length > 0 || currentRow.length > 0) {
+      currentRow.push(currentCell);
+      rows.push(currentRow);
+    }
+
+    return rows.filter(r => r.some(cell => String(cell || '').trim() !== ''));
+  }
+
+  function openImportSoalModal() {
+    document.getElementById('imp-q-type').value = activeQuestionType;
+    document.getElementById('imp-file-input').value = '';
+    document.getElementById('imp-raw-text').value = '';
+    document.getElementById('imp-skip-dup').checked = true;
+    document.getElementById('imp-preview-box').classList.add('hidden');
+    document.getElementById('imp-preview-box').innerHTML = '';
+    document.getElementById('btn-run-import').disabled = true;
+    parsedImportQuestions = [];
+    parseImportInput();
+    document.getElementById('import-soal-modal').classList.remove('hidden');
+    refreshIcons();
+  }
+
+  function handleImportFileSelect(event) {
+    const file = event.target && event.target.files && event.target.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = function (ev) {
+      document.getElementById('imp-raw-text').value = String(ev.target.result || '');
+      parseImportInput();
+    };
+    reader.readAsText(file, 'UTF-8');
+  }
+
+  function parseImportInput() {
+    const type = document.getElementById('imp-q-type').value;
+    const hintEl = document.getElementById('imp-format-hint');
+    if (type === 'BS') {
+      hintEl.innerHTML = 'Format kolom <code>Soal | Jawaban</code> (2 kolom, Jawaban: <code>BENAR</code> atau <code>SALAH</code>). Mendukung CSV (koma/titik koma) &amp; paste tabel.';
+    } else if (type === 'PGK') {
+      hintEl.innerHTML = 'Format kolom <code>Soal | A | B | C | D | E | Jawaban</code> (7 kolom, Jawaban misal <code>"A, D, E"</code>). Mendukung CSV &amp; paste tabel.';
+    } else {
+      hintEl.innerHTML = 'Format kolom <code>Soal | A | B | C | D | E | Jawaban</code> (7 kolom, Jawaban 1 huruf <code>A</code>-<code>E</code>). Mendukung CSV &amp; paste tabel.';
+    }
+
+    const rawText = document.getElementById('imp-raw-text').value;
+    const previewBox = document.getElementById('imp-preview-box');
+    const runBtn = document.getElementById('btn-run-import');
+
+    if (!rawText.trim()) {
+      parsedImportQuestions = [];
+      previewBox.classList.add('hidden');
+      runBtn.disabled = true;
+      return;
+    }
+
+    let rows = parseDelimitedText(rawText);
+    if (rows.length > 0) {
+      const firstCell = String(rows[0][0] || '').trim().toLowerCase();
+      if (/^(soal|pertanyaan|question)$/.test(firstCell)) {
+        rows = rows.slice(1);
+      }
+    }
+
+    const valid = [];
+    const errors = [];
+
+    rows.forEach((cols, idx) => {
+      const rowNum = idx + 1;
+      const q = String(cols[0] || '').trim();
+      if (!q) {
+        errors.push(`Baris ${rowNum}: Teks soal kosong.`);
+        return;
+      }
+
+      if (type === 'BS') {
+        const ans = String(cols[1] || '').trim().toUpperCase();
+        if (ans !== 'BENAR' && ans !== 'SALAH') {
+          errors.push(`Baris ${rowNum}: Jawaban BS harus BENAR atau SALAH.`);
+          return;
+        }
+        valid.push({ question: q, answer: ans });
+      } else {
+        const optA = String(cols[1] || '').trim();
+        const optB = String(cols[2] || '').trim();
+        const optC = String(cols[3] || '').trim();
+        const optD = String(cols[4] || '').trim();
+        const optE = String(cols[5] || '').trim();
+        const rawAns = String(cols[6] || '').trim().toUpperCase();
+
+        if (!optA || !optB) {
+          errors.push(`Baris ${rowNum}: Opsi A dan Opsi B wajib diisi.`);
+          return;
+        }
+
+        if (type === 'PG') {
+          if (!/^[A-E]$/.test(rawAns)) {
+            errors.push(`Baris ${rowNum}: Jawaban PG harus satu huruf A-E (ditemukan "${cols[6] || ''}").`);
+            return;
+          }
+          valid.push({ question: q, A: optA, B: optB, C: optC, D: optD, E: optE, answer: rawAns });
+        } else {
+          const parts = rawAns.split(',').map(s => s.trim()).filter(s => /^[A-E]$/.test(s));
+          const uniq = [...new Set(parts)].sort();
+          if (uniq.length === 0) {
+            errors.push(`Baris ${rowNum}: Jawaban PGK minimal 1 huruf A-E (ditemukan "${cols[6] || ''}").`);
+            return;
+          }
+          valid.push({ question: q, A: optA, B: optB, C: optC, D: optD, E: optE, answer: uniq.join(', ') });
+        }
+      }
+    });
+
+    parsedImportQuestions = valid;
+    runBtn.disabled = valid.length === 0;
+
+    let html = `<div><strong>Hasil Pemeriksaan:</strong> <span class="badge badge-success">${valid.length} soal siap diimpor</span>`;
+    if (errors.length > 0) {
+      html += ` <span class="badge badge-danger">${errors.length} baris dilewati</span>`;
+      html += `<ul style="margin:8px 0 0 18px;color:var(--danger-text);font-size:0.78rem;">${errors.slice(0, 5).map(er => `<li>${escapeHtml(er)}</li>`).join('')}</ul>`;
+      if (errors.length > 5) {
+        html += `<div style="margin-top:4px;font-size:0.76rem;color:var(--text-muted);">...dan ${errors.length - 5} error lainnya.</div>`;
+      }
+    }
+    html += '</div>';
+
+    previewBox.innerHTML = html;
+    previewBox.classList.remove('hidden');
+  }
+
+  function submitImportQuestions() {
+    if (parsedImportQuestions.length === 0) return;
+    const type = document.getElementById('imp-q-type').value;
+    const skipDup = document.getElementById('imp-skip-dup').checked;
+    const btn = document.getElementById('btn-run-import');
+    btn.disabled = true;
+    btn.textContent = 'Mengimpor...';
+
+    google.script.run
+      .withSuccessHandler(res => {
+        btn.disabled = false;
+        btn.innerHTML = '<i data-lucide="upload"></i> Impor Sekarang';
+        closeModal('import-soal-modal');
+        showToast(`Import selesai: ${res.addedCount} ditambah, ${res.skippedCount} dilewati.`, 'success');
+        if (res.errors && res.errors.length > 0) {
+          showToast(res.errors[0], 'error');
+        }
+        if (activeQuestionType !== type) {
+          selectQuestionType(type);
+        }
+        loadDashboardData(true);
+      })
+      .withFailureHandler(err => {
+        btn.disabled = false;
+        btn.innerHTML = '<i data-lucide="upload"></i> Impor Sekarang';
+        refreshIcons();
+        showToast(err && err.message ? err.message : 'Gagal mengimpor soal.', 'error');
+      })
+      .adminBulkAddQuestions(adminPass, type, parsedImportQuestions, skipDup);
   }
 </script>
