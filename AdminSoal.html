@@ -6,6 +6,7 @@
   <title>Kelola Soal - Admin CAT</title>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
   <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
   <?!= include('AdminCss'); ?>
 </head>
 <body>
@@ -73,11 +74,17 @@
       </nav>
 
       <div class="sidebar-footer">
+        <a class="nav-item" href="<?= appUrl ?>" target="_top">
+          <i data-lucide="home"></i> Halaman Awal Murid
+        </a>
         <button class="nav-item" onclick="openPasswordModal()">
           <i data-lucide="key-round"></i> Ganti Password
         </button>
         <button class="nav-item" onclick="logoutAdmin()" style="color: var(--danger-text);">
           <i data-lucide="log-out"></i> Keluar
+        </button>
+        <button type="button" class="nav-item version-trigger" onclick="openVersionModal()">
+          <i data-lucide="info"></i> <span>Versi Aplikasi</span> <span class="version-pill">v3.7</span>
         </button>
       </div>
     </aside>
@@ -117,13 +124,13 @@
 
           <div class="soal-actions">
             <button type="button" class="btn btn-outline btn-sm" onclick="downloadQuestionTemplate()">
-              <i data-lucide="file-spreadsheet"></i> Template CSV
+              <i data-lucide="file-spreadsheet"></i> Template .xls
             </button>
-            <button type="button" class="btn btn-outline btn-sm" onclick="exportQuestionsCsv()">
-              <i data-lucide="download"></i> Export CSV
+            <button type="button" class="btn btn-outline btn-sm" onclick="exportQuestionsExcel()">
+              <i data-lucide="download"></i> Export .xls
             </button>
             <button type="button" class="btn btn-primary btn-sm" onclick="openImportSoalModal()">
-              <i data-lucide="upload"></i> Import Soal
+              <i data-lucide="upload"></i> Import Excel
             </button>
           </div>
         </div>
@@ -240,16 +247,16 @@
     </main>
   </div>
 
-  <!-- MODAL: IMPORT SOAL (CSV / COPY-PASTE) -->
+  <!-- MODAL: IMPORT SOAL (EXCEL .XLS / .XLSX / CSV / COPY-PASTE) -->
   <div id="import-soal-modal" class="modal-overlay hidden">
     <div class="modal-box modal-lg">
       <div class="modal-head">
-        <h3>Import Soal Massal (CSV / Copy-Paste Spreadsheet)</h3>
+        <h3>Import Soal Massal (Excel .xls/.xlsx, CSV, atau Paste)</h3>
         <button class="btn btn-outline btn-sm" onclick="closeModal('import-soal-modal')"><i data-lucide="x"></i></button>
       </div>
       <div class="modal-body">
         <div class="form-grid" style="margin-bottom: 10px;">
-          <div class="form-group" style="margin-bottom: 0;">
+          <div class="form-group">
             <label for="imp-q-type">Jenis Soal Tujuan</label>
             <select id="imp-q-type" class="form-control" onchange="parseImportInput()">
               <option value="PG">Pilihan Ganda (Soal1)</option>
@@ -257,17 +264,17 @@
               <option value="BS">Benar / Salah (Soal3)</option>
             </select>
           </div>
-          <div class="form-group" style="margin-bottom: 0;">
-            <label for="imp-file-input">Upload File (.csv / .txt)</label>
-            <input type="file" id="imp-file-input" class="form-control" accept=".csv,.txt,.tsv" onchange="handleImportFileSelect(event)">
+          <div class="form-group">
+            <label for="imp-file-input">Upload File Excel (.xls / .xlsx) atau .csv</label>
+            <input type="file" id="imp-file-input" class="form-control" accept=".xls,.xlsx,.csv,.txt,.tsv" onchange="handleImportFileSelect(event)">
           </div>
         </div>
 
         <p id="imp-format-hint" style="font-size: 0.78rem; color: var(--text-muted); margin-bottom: 8px;"></p>
 
-        <div class="form-group" style="margin-bottom: 8px;">
-          <label for="imp-raw-text">Atau Tempel Data CSV / Tabel dari Excel / Google Sheets</label>
-          <textarea id="imp-raw-text" class="form-control" style="min-height: 120px; font-family: ui-monospace, monospace; font-size: 0.8rem;" placeholder="Tempel isi CSV/TSV di sini..." oninput="parseImportInput()"></textarea>
+        <div class="form-group">
+          <label for="imp-raw-text">Atau Tempel Data Tabel Langsung dari Excel / Google Sheets</label>
+          <textarea id="imp-raw-text" class="form-control" style="min-height: 110px; font-family: ui-monospace, monospace; font-size: 0.8rem;" placeholder="Tempel baris soal dari Excel / CSV di sini..." oninput="handleRawImportTyping()"></textarea>
         </div>
 
         <label style="display: inline-flex; align-items: center; gap: 6px; font-size: 0.82rem; font-weight: 500; cursor: pointer;">

@@ -436,3 +436,17 @@ cmd.exe /c npx @google/clasp deploy -i AKfycbzmcrccT64CmDy5hcSJB_vcCN4BhNQuHwEcw
 - **Ekspor & Impor Soal Massal ([Code.gs](file:///d:/Downloads/Share-DKV%20F/COBA/3.%20CAT%20Sederhana/Code.gs), [AdminSoalJs.html](file:///d:/Downloads/Share-DKV%20F/COBA/3.%20CAT%20Sederhana/AdminSoalJs.html)):**
   - Unduh **Template CSV** & **Export CSV** sesuai jenis dan filter aktif (UTF-8 BOM).
   - Modal **Import Soal** mendukung upload `.csv`/`.txt`/`.tsv` maupun *copy-paste* dari Excel/Sheets (otomatis mendeteksi `,`, `;`, dan Tab), validasi pratinjau per baris, opsi lewati duplikat, dan penulisan batch server-side via `adminBulkAddQuestions()` dengan `LockService`.
+
+---
+
+## 14. Pembaruan Versi `v3.7` — Ekspor/Impor Excel `.xls`, Spacing & Border Input, Navigasi Murid, & Popup Versi
+
+- **Ekspor & Impor Format Excel `.xls` (SheetJS `0.20.3` `bookType: 'biff8'`):**
+  - [`AdminSoal.html`](file:///d:/Downloads/Share-DKV%20F/COBA/3.%20CAT%20Sederhana/AdminSoal.html) & [`AdminSoalJs.html`](file:///d:/Downloads/Share-DKV%20F/COBA/3.%20CAT%20Sederhana/AdminSoalJs.html): Tombol **Template .xls**, **Export .xls**, dan **Import Excel** (mendukung unggah file `.xls`, `.xlsx`, `.csv`, `.txt`, `.tsv` maupun *paste* langsung dari Excel/Sheets dengan pratinjau 3 baris pertama). Tersedia pula *fallback* tabel HTML `.xls` jika CDN SheetJS tidak terjangkau.
+  - [`AdminCetak.html`](file:///d:/Downloads/Share-DKV%20F/COBA/3.%20CAT%20Sederhana/AdminCetak.html) & [`AdminCetakJs.html`](file:///d:/Downloads/Share-DKV%20F/COBA/3.%20CAT%20Sederhana/AdminCetakJs.html): Tombol **Export Excel (.xls)** untuk mengunduh rekap nilai ke `.xls`.
+- **Spacing Nyaman & Border Input Jelas ([AdminCss.html](file:///d:/Downloads/Share-DKV%20F/COBA/3.%20CAT%20Sederhana/AdminCss.html)):**
+  - Jarak `.content-body`, `.card`, `.two-col`, `.stats-grid`, `.form-group`, `.toolbar`, dan sel tabel dirapikan agar seimbang ("sedang dilihat di mata").
+  - Setiap inputan (`.form-control`, `.option-field`, `.choice-chip`) diberi garis pinggir tegas `1.5px solid #94a3b8` (`--input-border`) dengan efek hover `#64748b` dan fokus `#0284c7`.
+- **Menu Halaman Awal Murid & Popup Versi Aplikasi:**
+  - Seluruh 4 halaman Admin memiliki tautan **Halaman Awal Murid** (`href="<?= appUrl ?>" target="_top"`) di sidebar footer serta tombol **Versi Aplikasi (`v3.7`)** tepat di bawah tombol **Keluar**.
+  - [`AdminCommonJs.html`](file:///d:/Downloads/Share-DKV%20F/COBA/3.%20CAT%20Sederhana/AdminCommonJs.html) menyediakan `openVersionModal()` untuk menampilkan popup minimalis versi aktif dan riwayat pembaruan (`v3.0` s.d. `v3.7`).

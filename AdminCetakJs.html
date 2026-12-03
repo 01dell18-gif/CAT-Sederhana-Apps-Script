@@ -100,26 +100,49 @@
     window.print();
   }
 
-  function exportResultsCsv() {
+  function exportResultsExcel() {
     const filtered = getFilteredResults();
     if (filtered.length === 0) {
       showToast('Tidak ada data hasil ujian untuk diexport.', 'error');
       return;
     }
+
     const headers = ['No', 'Timestamp', 'Nama Murid', 'Kelas', 'Skor Benar', 'Total Soal', 'Nilai Akhir', 'Status Kecurangan'];
-    const escCsv = val => `"${String(val === undefined || val === null ? '' : val).replace(/"/g, '""')}"`;
-    const lines = [headers.map(escCsv).join(',')];
+    const rows = [headers];
     filtered.forEach((r, idx) => {
-      lines.push([idx + 1, r.timestamp, r.studentName, r.studentClass, r.correctCount, r.totalQuestions, r.finalScore, r.cheatStatus].map(escCsv).join(','));
+      rows.push([idx + 1, r.timestamp, r.studentName, r.studentClass, r.correctCount, r.totalQuestions, r.finalScore, r.cheatStatus]);
     });
-    const blob = new Blob(['\uFEFF' + lines.join('\r\n')], { type: 'text/csv;charset=utf-8;' });
+
+    const filename = `rekap-hasil-cat-${new Date().toISOString().slice(0, 10)}.xls`;
+    if (window.XLSX && window.XLSX.utils) {
+      const wb = window.XLSX.utils.book_new();
+      const ws = window.XLSX.utils.aoa_to_sheet(rows);
+      ws['!cols'] = [{ wch: 6 }, { wch: 20 }, { wch: 26 }, { wch: 14 }, { wch: 12 }, { wch: 12 }, { wch: 12 }, { wch: 36 }];
+      window.XLSX.utils.book_append_sheet(wb, ws, 'Rekap-Nilai');
+      window.XLSX.writeFile(wb, filename, { bookType: 'biff8' });
+      showToast(`Berhasil mengexport ${filtered.length} hasil ujian (.xls).`, 'success');
+      return;
+    }
+
+    const escXml = v => String(v === undefined || v === null ? '' : v)
+      .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+    const tableRows = rows.map((r, rIdx) => {
+      const tag = rIdx === 0 ? 'th' : 'td';
+      return '<tr>' + r.map(c => `<${tag}>${escXml(c)}</${tag}>`).join('') + '</tr>';
+    }).join('');
+    const html = `<!DOCTYPE html><html><head><meta charset="UTF-8"></head><body><table border="1">${tableRows}</table></body></html>`;
+    const blob = new Blob([html], { type: 'application/vnd.ms-excel;charset=utf-8;' });
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = `rekap-hasil-cat-${new Date().toISOString().slice(0, 10)}.csv`;
+    a.download = filename;
     document.body.appendChild(a);
     a.click();
     document.body.removeChild(a);
     URL.revokeObjectURL(url);
+  }
+
+  function exportResultsCsv() {
+    exportResultsExcel();
   }
 </script>

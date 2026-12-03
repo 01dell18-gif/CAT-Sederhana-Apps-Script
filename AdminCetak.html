@@ -6,6 +6,7 @@
   <title>Cetak Hasil - Admin CAT</title>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
   <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
   <?!= include('AdminCss'); ?>
 </head>
 <body>
@@ -73,11 +74,17 @@
       </nav>
 
       <div class="sidebar-footer">
+        <a class="nav-item" href="<?= appUrl ?>" target="_top">
+          <i data-lucide="home"></i> Halaman Awal Murid
+        </a>
         <button class="nav-item" onclick="openPasswordModal()">
           <i data-lucide="key-round"></i> Ganti Password
         </button>
         <button class="nav-item" onclick="logoutAdmin()" style="color: var(--danger-text);">
           <i data-lucide="log-out"></i> Keluar
+        </button>
+        <button type="button" class="nav-item version-trigger" onclick="openVersionModal()">
+          <i data-lucide="info"></i> <span>Versi Aplikasi</span> <span class="version-pill">v3.7</span>
         </button>
       </div>
     </aside>
@@ -106,8 +113,8 @@
           <div class="card-header">
             <div class="card-title"><i data-lucide="printer"></i> Rekap &amp; Cetak Hasil Jawaban Murid</div>
             <div style="display: flex; gap: 8px; flex-wrap: wrap;">
-              <button class="btn btn-outline btn-sm" onclick="exportResultsCsv()">
-                <i data-lucide="download"></i> Export CSV
+              <button class="btn btn-outline btn-sm" onclick="exportResultsExcel()">
+                <i data-lucide="download"></i> Export Excel (.xls)
               </button>
               <button class="btn btn-primary btn-sm" onclick="printSummaryReport()">
                 <i data-lucide="printer"></i> Cetak Rekap Nilai

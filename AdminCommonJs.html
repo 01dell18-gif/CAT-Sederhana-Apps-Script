@@ -3,6 +3,81 @@
   const SESSION_TS_KEY = 'cat_admin_pass_ts';
   const SETTINGS_CACHE_KEY = 'cat_admin_settings';
   const SESSION_TTL_MS = 4 * 60 * 60 * 1000;
+  const APP_VERSION = 'v3.7';
+  const VERSION_HISTORY = [
+    {
+      version: 'v3.7',
+      date: '3 Des 2026',
+      title: 'Ekspor/Impor Excel .xls, UI Nyaman, & Navigasi Lengkap',
+      changes: [
+        'Mendukung Template, Export, dan Import Soal format Excel (.xls / .xlsx) serta Export Rekap Nilai .xls.',
+        'Jarak antar elemen di seluruh menu Dashboard Admin dirapikan agar lebih ringkas dan nyaman dilihat.',
+        'Garis pinggir (border) setiap inputan diperjelas agar area pengisian mudah dikenali.',
+        'Menambahkan menu Halaman Awal Murid serta menu Versi Aplikasi beserta catatan pembaruan.'
+      ]
+    },
+    {
+      version: 'v3.6',
+      date: '3 Des 2026',
+      title: 'Form Soal Ringkas, Filter Per Jenis, & Ekspor-Impor CSV',
+      changes: [
+        'Form tambah soal dibuat lebih kompak dengan grid opsi A-E rapat.',
+        'Menambahkan filter pencarian teks/opsi, kunci jawaban dinamis, dan filter media gambar per jenis soal.',
+        'Menambahkan fitur impor soal massal dengan pratinjau validasi baris.'
+      ]
+    },
+    {
+      version: 'v3.5',
+      date: '3 Des 2026',
+      title: 'Navigasi Lintas Menu Tanpa Layar Login Ulang',
+      changes: [
+        'Menghilangkan kedipan layar login saat berpindah antar menu Admin ketika sesi sudah aktif.',
+        'Menggabungkan verifikasi dan pemuatan data awal dalam 1x panggilan server.'
+      ]
+    },
+    {
+      version: 'v3.4',
+      date: '3 Des 2026',
+      title: 'Filter Nama Murid yang Sudah Ujian',
+      changes: [
+        'Murid yang sudah menyelesaikan ujian otomatis disembunyikan dari dropdown login murid.',
+        'Proteksi server mencegah pengerjaan ulang ganda.'
+      ]
+    },
+    {
+      version: 'v3.3',
+      date: '3 Des 2026',
+      title: 'Sheet Database Admin Terpisah',
+      changes: [
+        'Password login Admin dipisahkan sepenuhnya ke tab sheet khusus "Admin" di Spreadsheet.'
+      ]
+    },
+    {
+      version: 'v3.2',
+      date: '3 Des 2026',
+      title: 'Arsitektur Modular & UI Minimalism',
+      changes: [
+        'Pemisahan file CSS & JS serta pemisahan setiap menu Admin menjadi halaman HTML mandiri.',
+        'Desain ulang antarmuka Admin bergaya Minimalism.'
+      ]
+    },
+    {
+      version: 'v3.1',
+      date: '3 Des 2026',
+      title: 'Dashboard Admin (?page=admin)',
+      changes: [
+        'Menambahkan Dashboard Admin dengan menu Monitoring, Kelola Soal, Data Murid, dan Cetak Hasil.'
+      ]
+    },
+    {
+      version: 'v3.0',
+      date: '26 Agu 2026',
+      title: 'Rilis Awal Sistem Ujian CAT',
+      changes: [
+        'Ujian online PG, PGK, Benar/Salah dengan acak soal/opsi, timer, gambar URL, dan anti-curang 3 peringatan.'
+      ]
+    }
+  ];
 
   let adminPass = '';
   let dashboardData = {
@@ -489,6 +564,60 @@
         showToast(err && err.message ? err.message : 'Gagal mengubah password.', 'error');
       })
       .adminChangePassword(adminPass, np);
+  }
+
+  function ensureVersionModal() {
+    if (document.getElementById('version-modal')) return;
+    const modal = document.createElement('div');
+    modal.id = 'version-modal';
+    modal.className = 'modal-overlay hidden';
+    modal.innerHTML = `
+      <div class="modal-box">
+        <div class="modal-head">
+          <h3>Informasi Versi Aplikasi</h3>
+          <button type="button" class="btn btn-outline btn-sm" onclick="closeModal('version-modal')"><i data-lucide="x"></i></button>
+        </div>
+        <div id="version-modal-body" class="modal-body"></div>
+        <div class="modal-foot">
+          <button type="button" class="btn btn-primary btn-sm" onclick="closeModal('version-modal')">Tutup</button>
+        </div>
+      </div>
+    `;
+    modal.addEventListener('click', ev => {
+      if (ev.target === modal) closeModal('version-modal');
+    });
+    document.body.appendChild(modal);
+  }
+
+  function openVersionModal() {
+    ensureVersionModal();
+    const latest = VERSION_HISTORY[0];
+    const historyHtml = VERSION_HISTORY.map((item, idx) => `
+      <div class="version-item ${idx === 0 ? 'is-latest' : ''}">
+        <div class="version-item-head">
+          <span class="version-tag">${escapeHtml(item.version)}</span>
+          <span style="font-size:0.8rem;font-weight:500;">${escapeHtml(item.title)}</span>
+          <span class="version-date" style="margin-left:auto;">${escapeHtml(item.date)}</span>
+        </div>
+        <ul class="version-changes">
+          ${item.changes.map(c => `<li>${escapeHtml(c)}</li>`).join('')}
+        </ul>
+      </div>
+    `).join('');
+
+    document.getElementById('version-modal-body').innerHTML = `
+      <div class="version-current-banner">
+        <div>
+          <div style="font-size:0.75rem;color:var(--text-muted);">Versi Terpasang Saat Ini</div>
+          <div style="font-size:1.05rem;font-weight:600;margin-top:2px;">CAT Sederhana ${escapeHtml(APP_VERSION)}</div>
+        </div>
+        <span class="badge badge-success">${escapeHtml(latest.date)}</span>
+      </div>
+      <div class="version-list">${historyHtml}</div>
+    `;
+    document.getElementById('version-modal').classList.remove('hidden');
+    toggleSidebar(false);
+    refreshIcons();
   }
 
   bootstrapAdminView();

@@ -73,11 +73,17 @@
       </nav>
 
       <div class="sidebar-footer">
+        <a class="nav-item" href="<?= appUrl ?>" target="_top">
+          <i data-lucide="home"></i> Halaman Awal Murid
+        </a>
         <button class="nav-item" onclick="openPasswordModal()">
           <i data-lucide="key-round"></i> Ganti Password
         </button>
         <button class="nav-item" onclick="logoutAdmin()" style="color: var(--danger-text);">
           <i data-lucide="log-out"></i> Keluar
+        </button>
+        <button type="button" class="nav-item version-trigger" onclick="openVersionModal()">
+          <i data-lucide="info"></i> <span>Versi Aplikasi</span> <span class="version-pill">v3.7</span>
         </button>
       </div>
     </aside>
