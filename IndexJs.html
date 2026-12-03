@@ -64,22 +64,36 @@
   function onClassChange() {
     const selectedClass = document.getElementById('login-kelas').value;
     const namaSelect = document.getElementById('login-nama');
-    namaSelect.innerHTML = '<option value="">-- Pilih Nama --</option>';
+    namaSelect.disabled = true;
 
     if (!selectedClass) {
-      namaSelect.disabled = true;
+      namaSelect.innerHTML = '<option value="">-- Pilih Nama --</option>';
       return;
     }
 
-    google.script.run.withSuccessHandler(students => {
-      students.forEach(s => {
-        const opt = document.createElement('option');
-        opt.value = s;
-        opt.innerText = s;
-        namaSelect.appendChild(opt);
-      });
-      namaSelect.disabled = false;
-    }).getStudentsByClass(selectedClass);
+    namaSelect.innerHTML = '<option value="">Memuat daftar murid...</option>';
+
+    google.script.run
+      .withSuccessHandler(students => {
+        if (!students || students.length === 0) {
+          namaSelect.innerHTML = '<option value="">-- Semua murid di kelas ini sudah selesai ujian --</option>';
+          namaSelect.disabled = true;
+          return;
+        }
+        namaSelect.innerHTML = '<option value="">-- Pilih Nama --</option>';
+        students.forEach(s => {
+          const opt = document.createElement('option');
+          opt.value = s;
+          opt.innerText = s;
+          namaSelect.appendChild(opt);
+        });
+        namaSelect.disabled = false;
+      })
+      .withFailureHandler(err => {
+        namaSelect.innerHTML = '<option value="">-- Gagal memuat daftar murid --</option>';
+        showCustomPopup('Gagal Memuat Data', err && err.message ? err.message : 'Tidak dapat memuat daftar murid.', 'alert-triangle', 'var(--danger)');
+      })
+      .getStudentsByClass(selectedClass);
   }
 
   function processLogin() {
@@ -142,10 +156,11 @@
         showScreen('screen-instructions');
       })
       .withFailureHandler(err => {
-        showCustomPopup('Gagal Memuat Soal', err.message, 'alert-triangle', 'var(--danger)');
+        showCustomPopup('Gagal Memuat Soal', err && err.message ? err.message : 'Gagal memulai ujian.', 'alert-triangle', 'var(--danger)');
         showScreen('screen-login');
+        onClassChange();
       })
-      .getExamQuestions();
+      .getExamQuestions(nama, kelas);
   }
 
   function startExam() {
@@ -386,7 +401,19 @@
       cheatStatus: cheatStatus + (cheatLog.length ? ` | Log: ${cheatLog.join('; ')}` : '')
     };
 
-    google.script.run.withSuccessHandler(renderResult).submitAnswers(payload);
+    google.script.run
+      .withSuccessHandler(renderResult)
+      .withFailureHandler(err => {
+        const msg = err && err.message ? err.message : 'Gagal mengirim jawaban. Silakan coba kirim ulang.';
+        showCustomPopup('Gagal Mengirim Jawaban', msg, 'alert-triangle', 'var(--danger)');
+        if (msg.includes('sudah tercatat')) {
+          showScreen('screen-login');
+          onClassChange();
+        } else {
+          showScreen('screen-exam');
+        }
+      })
+      .submitAnswers(payload);
   }
 
   function renderResult(res) {

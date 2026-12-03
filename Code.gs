@@ -176,12 +176,44 @@ function getInitialData() {
   return { settings, listKelas };
 }
 
-// Fetch Nama Murid berdasarkan Kelas
+// Helper: Ambil Set murid yang sudah menyelesaikan ujian dari Jawaban-Murid
+function getCompletedStudentKeys_(ss) {
+  const jSheet = ss.getSheetByName('Jawaban-Murid');
+  const completed = new Set();
+  if (!jSheet || jSheet.getLastRow() <= 1) return completed;
+  const rows = jSheet.getRange(2, 2, jSheet.getLastRow() - 1, 2).getValues();
+  rows.forEach(r => {
+    const name = String(r[0] || '').trim().toLowerCase();
+    const cls = String(r[1] || '').trim().toLowerCase();
+    if (name) completed.add(`${name}||${cls}`);
+  });
+  return completed;
+}
+
+function hasStudentCompletedExam_(ss, studentName, studentClass) {
+  const name = String(studentName || '').trim().toLowerCase();
+  const cls = String(studentClass || '').trim().toLowerCase();
+  if (!name) return false;
+  return getCompletedStudentKeys_(ss).has(`${name}||${cls}`);
+}
+
+// Fetch Nama Murid berdasarkan Kelas (mengecualikan yang sudah mengerjakan soal)
 function getStudentsByClass(kelas) {
   const ss = SpreadsheetApp.getActiveSpreadsheet();
+  const targetClass = String(kelas || '').trim();
   const mSheet = ss.getSheetByName('Data-Murid');
-  const mData = mSheet.getLastRow() > 1 ? mSheet.getRange(2, 1, mSheet.getLastRow() - 1, 2).getValues() : [];
-  return mData.filter(r => r[1] === kelas).map(r => r[0]).sort();
+  const mData = mSheet && mSheet.getLastRow() > 1 ? mSheet.getRange(2, 1, mSheet.getLastRow() - 1, 2).getValues() : [];
+  const completedKeys = getCompletedStudentKeys_(ss);
+
+  return mData
+    .filter(r => {
+      const name = String(r[0] || '').trim();
+      const cls = String(r[1] || '').trim();
+      if (!name || cls !== targetClass) return false;
+      return !completedKeys.has(`${name.toLowerCase()}||${cls.toLowerCase()}`);
+    })
+    .map(r => String(r[0]).trim())
+    .sort();
 }
 
 function shuffleArray(array) {
@@ -226,8 +258,8 @@ function shuffleOptionsAndRemapAnswer(rawOptions, rawAnswer, isPGK) {
   return { options: newOptions, answer: newAnswer };
 }
 
-// 3. Mengambil Soal Ujian dengan Proteksi Tanggal dan Jam
-function getExamQuestions() {
+// 3. Mengambil Soal Ujian dengan Proteksi Tanggal, Jam, dan Status Pengerjaan Murid
+function getExamQuestions(studentName, studentClass) {
   const ss = SpreadsheetApp.getActiveSpreadsheet();
   const pData = ss.getSheetByName('Pengaturan').getRange(2, 1, 1, 9).getValues()[0];
   
@@ -240,6 +272,11 @@ function getExamQuestions() {
   const accessCheck = checkExamAccessTime(tanggal, waktuMulai, waktuSelesai);
   if (!accessCheck.allowed) {
     throw new Error(accessCheck.message);
+  }
+
+  // Check apakah murid sudah pernah mengerjakan ujian
+  if (studentName && hasStudentCompletedExam_(ss, studentName, studentClass)) {
+    throw new Error('Maaf, Anda sudah menyelesaikan ujian ini dan tidak dapat mengerjakan ulang.');
   }
 
   let poolPG = [];
@@ -309,6 +346,9 @@ function submitAnswers(payload) {
     const mainSheet = ss.getSheetByName('Jawaban-Murid');
     
     const { studentName, studentClass, userAnswers, questions, cheatStatus } = payload;
+    if (hasStudentCompletedExam_(ss, studentName, studentClass)) {
+      throw new Error('Jawaban gagal disimpan karena murid ini sudah tercatat menyelesaikan ujian.');
+    }
     let correctCount = 0;
     const totalQuestions = questions.length;
     const detailRows = [];

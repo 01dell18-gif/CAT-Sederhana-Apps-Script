@@ -301,7 +301,7 @@ Agar aplikasi tidak error sebelum ada perubahan kode:
 - [x] **Perbaiki typo HTML** `**ke-4 kalinya**` di `Index.html` menjadi `<strong>ke-4 kalinya</strong>` *(sudah diperbaiki pada v3.2)* serta guard `totalQuestions > 0` sebelum membagi di `Code.gs`.
 
 #### Prioritas P1 — Penting (Integritas Ujian & UX)
-- [ ] **Proteksi ujian ganda**: Cek di `Jawaban-Murid` apakah kombinasi `Nama Murid + Kelas` sudah pernah submit sebelum mengizinkan masuk ujian.
+- [x] **Proteksi ujian ganda**: Cek di `Jawaban-Murid` apakah kombinasi `Nama Murid + Kelas` sudah pernah submit sebelum mengizinkan masuk ujian *(diterapkan pada v3.4: murid yang sudah selesai disembunyikan dari dropdown `Nama Murid` & dicek ulang di `getExamQuestions`/`submitAnswers`)*.
 - [ ] **Auto-save jawaban sementara di `localStorage`**: Simpan `userAnswers` dan sisa waktu lokal per sesi murid agar jika browser tidak sengaja tertutup/refresh sebelum submit, progres tidak hilang total.
 - [ ] **Ubah struktur detail jawaban**: Pertimbangkan menyimpan detail jawaban ke satu sheet terpusat (`Detail-Jawaban`) dengan kolom `Timestamp | Nama Murid | Kelas | No | ...` daripada membuat 1 tab per murid (menghindari batas performa, bentrok nama kembar, dan error karakter ilegal `: \ / ? * [ ]`).
 - [ ] **Optimasi render opsi jawaban**: Saat memilih opsi (`handleOptionSelect`), perbarui kelas `.selected` dan radio/checkbox saja tanpa merender ulang elemen gambar di `#question-content`.
@@ -404,3 +404,14 @@ Perintah standar update & deploy dari PowerShell:
 cmd.exe /c npx @google/clasp push -f
 cmd.exe /c npx @google/clasp deploy -i AKfycbzmcrccT64CmDy5hcSJB_vcCN4BhNQuHwEcwceNqDz5IoFSIh_UtaYzX27N8-qT3MBvQw -d "Deskripsi versi baru"
 ```
+
+---
+
+## 11. Pembaruan Versi `v3.4` — Filter Nama Murid yang Sudah Ujian
+
+- **Penyaringan Otomatis Dropdown `Nama Murid`:**
+  - `getStudentsByClass(kelas)` di [`Code.gs`](file:///d:/Downloads/Share-DKV%20F/COBA/3.%20CAT%20Sederhana/Code.gs) memeriksa sheet `Jawaban-Murid` melalui `getCompletedStudentKeys_(ss)`. Murid yang sudah tercatat menyelesaikan ujian otomatis tidak dimunculkan di dropdown `Nama Murid`.
+  - Di [`IndexJs.html`](file:///d:/Downloads/Share-DKV%20F/COBA/3.%20CAT%20Sederhana/IndexJs.html), `onClassChange()` menampilkan indikator `Memuat daftar murid...` saat proses pengecekan, serta menampilkan `-- Semua murid di kelas ini sudah selesai ujian --` bila tidak ada lagi murid yang tersisa.
+- **Proteksi Ganda Server-Side:**
+  - `getExamQuestions(studentName, studentClass)` dan `submitAnswers(payload)` memvalidasi ulang `hasStudentCompletedExam_(ss, studentName, studentClass)` di server agar murid tidak bisa mengerjakan ulang meskipun membuka tab sebelum submit.
+  - Jika admin menghapus/mereset hasil murid melalui Dashboard Admin, nama murid otomatis muncul kembali di dropdown `Nama Murid`.
