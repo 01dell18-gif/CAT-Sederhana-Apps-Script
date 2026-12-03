@@ -144,6 +144,19 @@
     </div>
   </div>
 
+  <!-- Popup Modal Konfirmasi Selesai Ujian -->
+  <div id="confirm-modal" class="modal-overlay hidden">
+    <div class="modal-card">
+      <i data-lucide="check-circle" class="modal-icon" style="width: 48px; height: 48px; color: var(--secondary);"></i>
+      <h3 id="confirm-modal-title" style="margin-bottom: 10px; color: var(--text-main);">Selesaikan Ujian?</h3>
+      <p id="confirm-modal-desc" style="color: var(--text-muted); margin-bottom: 20px; font-size: 0.95rem; line-height: 1.5; white-space: pre-line;">Apakah Anda yakin ingin mengakhiri dan mengirim semua jawaban ujian ini?</p>
+      <div class="modal-actions">
+        <button type="button" class="btn" style="border: 1.5px solid #94a3b8; background: #fff; color: var(--text-main);" onclick="closeConfirmModal()">Batal</button>
+        <button id="btn-confirm-submit" type="button" class="btn btn-success" onclick="confirmSubmitAction()">Ya, Selesai</button>
+      </div>
+    </div>
+  </div>
+
   <!-- Mobile Bottom Navigation (Halaman Awal Murid) -->
   <nav id="mobile-home-nav" class="mobile-home-nav" aria-label="Navigasi Mobile">
     <button type="button" class="mobile-home-item" onclick="showScheduleInfoPopup()">
@@ -168,6 +181,7 @@
     <button id="m-nav-trigger" type="button" class="mobile-nav-trigger" onclick="toggleMobileNavSheet(true)">
       <i data-lucide="layout-grid"></i>
       <span id="m-nav-label">Soal 1/1</span>
+      <span id="m-nav-answered" class="mobile-nav-pill">0/1</span>
     </button>
     <button id="m-btn-next" type="button" class="btn btn-primary" onclick="changeQuestion(1)">
       Berikutnya <i data-lucide="chevron-right"></i>
@@ -183,8 +197,14 @@
           <i data-lucide="x"></i>
         </button>
       </div>
+      <p class="mobile-sheet-sub">Pilih nomor soal tujuan — aman &amp; tidak dihitung sebagai pelanggaran.</p>
+      <div class="mobile-nav-legend">
+        <span><i class="legend-dot answered"></i> Sudah dijawab</span>
+        <span><i class="legend-dot active"></i> Sedang dibuka</span>
+        <span><i class="legend-dot empty"></i> Belum dijawab</span>
+      </div>
       <div id="m-nav-grid-container" class="nav-grid"></div>
-      <button id="m-btn-submit" type="button" class="btn btn-success" style="width: 100%; margin-top: 18px;" onclick="toggleMobileNavSheet(false); confirmSubmitExam();" disabled>
+      <button id="m-btn-submit" type="button" class="btn btn-success" style="width: 100%; margin-top: 18px;" onclick="openConfirmFromMobileSheet()" disabled>
         <i data-lucide="check-circle"></i> Selesai Ujian
       </button>
     </div>

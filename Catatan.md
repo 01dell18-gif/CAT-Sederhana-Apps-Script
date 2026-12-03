@@ -462,3 +462,16 @@ cmd.exe /c npx @google/clasp deploy -i AKfycbzmcrccT64CmDy5hcSJB_vcCN4BhNQuHwEcw
   - `Code.gs` menyisipkan `template.appUrl` ke [`Index.html`](file:///d:/Downloads/Share-DKV%20F/COBA/3.%20CAT%20Sederhana/Index.html).
   - Sebelum ujian (`<= 768px`), tampil `#mobile-home-nav` (3 menu: **Jadwal**, **Beranda**, **Admin**).
   - Saat ujian aktif (`<= 768px`), `#mobile-home-nav` otomatis disembunyikan dan digantikan `#mobile-exam-bar` (**Sebelumnya**, **Soal X/Y**, **Berikutnya**) beserta bottom sheet `#mobile-nav-sheet` untuk memilih nomor soal dan tombol **Selesai Ujian**.
+
+---
+
+## 16. Pembaruan Versi `v3.9` — Orientasi Cetak Portrait/Landscape & Mode Mobile Ujian Aman
+
+- **Pengaturan Orientasi Cetak & Perbaikan Tabel Cetak ([AdminCss.html](file:///d:/Downloads/Share-DKV%20F/COBA/3.%20CAT%20Sederhana/AdminCss.html), [AdminCommonJs.html](file:///d:/Downloads/Share-DKV%20F/COBA/3.%20CAT%20Sederhana/AdminCommonJs.html), [AdminCetak.html](file:///d:/Downloads/Share-DKV%20F/COBA/3.%20CAT%20Sederhana/AdminCetak.html), [AdminCetakJs.html](file:///d:/Downloads/Share-DKV%20F/COBA/3.%20CAT%20Sederhana/AdminCetakJs.html), [AdminMonitoring.html](file:///d:/Downloads/Share-DKV%20F/COBA/3.%20CAT%20Sederhana/AdminMonitoring.html)):**
+  - Menambahkan dropdown `.print-orientation-select` (`#print-orientation` pada Rekap Nilai dan `#detail-print-orientation` pada modal Lembar Jawaban Murid) dengan pilihan **Pilih di Print (`auto`)**, **Portrait**, dan **Landscape** yang dikelola melalui `applyPrintOrientation(mode)`.
+  - Saat mode `auto`, CSS cetak tidak mengunci `size` pada `@page` sehingga dialog Print browser tetap menampilkan pengaturan *Tata letak (Potret/Lanskap)* apabila printer mendukung, atau dapat dipaksa langsung menjadi `Portrait`/`Landscape` dari tombol halaman admin.
+  - Menambahkan `border: 1px solid #374151 !important;` pada `.print-table th, .print-table td` agar garis baris terakhir tabel cetak tidak terpotong oleh aturan `tbody tr:last-child td { border-bottom: none; }`.
+- **Mode Mobile Saat Mengerjakan Soal & Perlindungan Anti-Curang ([Index.html](file:///d:/Downloads/Share-DKV%20F/COBA/3.%20CAT%20Sederhana/Index.html), [IndexCss.html](file:///d:/Downloads/Share-DKV%20F/COBA/3.%20CAT%20Sederhana/IndexCss.html), [IndexJs.html](file:///d:/Downloads/Share-DKV%20F/COBA/3.%20CAT%20Sederhana/IndexJs.html)):**
+  - `requestFullScreenMode()` otomatis dilewati ketika `isMobileDevice()` bernilai `true` sehingga tampilan ujian di ponsel tidak mengecil/zoom-out dan tidak memicu peringatan `blur` saat masuk mode full-screen di dalam iframe Google Apps Script.
+  - Breakpoint responsif diperluas ke `@media (max-width: 900px)` agar mode mobile aktif konsisten di layar ponsel, lengkap dengan pill progres terjawab (`#m-nav-answered`), grid nomor 5 kolom (`#m-nav-grid-container`), keterangan warna, dan konfirmasi in-page `#confirm-modal` (menggantikan `window.confirm()`).
+  - Menambahkan `isNavSheetOpen`, `suppressAntiCheatUntil`, `markInternalUiInteraction()`, `isAntiCheatSuppressed()`, serta debounce `blur` (`280ms`) dan guard sentuh internal pada `#mobile-exam-bar`, `#mobile-nav-sheet`, dan `#screen-exam` sehingga mengetuk navigasi bawah maupun memilih nomor soal tujuan **tidak dihitung sebagai pelanggaran**.

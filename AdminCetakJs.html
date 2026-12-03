@@ -97,6 +97,8 @@
         </div>
       </div>
     `;
+    const orientation = (document.getElementById('print-orientation') && document.getElementById('print-orientation').value) || 'auto';
+    applyPrintOrientation(orientation);
     window.print();
   }
 

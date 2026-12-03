@@ -3,8 +3,18 @@
   const SESSION_TS_KEY = 'cat_admin_pass_ts';
   const SETTINGS_CACHE_KEY = 'cat_admin_settings';
   const SESSION_TTL_MS = 4 * 60 * 60 * 1000;
-  const APP_VERSION = 'v3.8';
+  const APP_VERSION = 'v3.9';
   const VERSION_HISTORY = [
+    {
+      version: 'v3.9',
+      date: '3 Des 2026',
+      title: 'Orientasi Cetak Portrait/Landscape & Mode Mobile Ujian Aman',
+      changes: [
+        'Menambahkan pilihan Orientasi Kertas Cetak (Pilih di Print, Portrait, atau Landscape) pada Cetak Rekap Nilai dan Lembar Jawaban Murid serta merapikan garis bawah tabel cetak.',
+        'Menonaktifkan paksa fullscreen otomatis di perangkat mobile agar soal tidak mengecil (zoom out) saat ujian dimulai.',
+        'Menambahkan konfirmasi in-page saat selesai ujian dan meredam trigger anti-curang palsu ketika murid mengetuk navigasi soal bawah di mode mobile.'
+      ]
+    },
     {
       version: 'v3.8',
       date: '3 Des 2026',
@@ -496,6 +506,22 @@
     `;
   }
 
+  function applyPrintOrientation(mode) {
+    let styleEl = document.getElementById('dynamic-print-orientation');
+    if (!styleEl) {
+      styleEl = document.createElement('style');
+      styleEl.id = 'dynamic-print-orientation';
+      document.head.appendChild(styleEl);
+    }
+    if (mode === 'portrait') {
+      styleEl.textContent = '@media print { @page { size: A4 portrait; margin: 12mm; } }';
+    } else if (mode === 'landscape') {
+      styleEl.textContent = '@media print { @page { size: A4 landscape; margin: 10mm; } }';
+    } else {
+      styleEl.textContent = '@media print { @page { margin: 12mm; } }';
+    }
+  }
+
   function printCurrentStudentDetail() {
     if (!activePrintDetail) return;
     const { result, rows } = activePrintDetail;
@@ -512,6 +538,8 @@
         </div>
       </div>
     `;
+    const orientationEl = document.getElementById('detail-print-orientation');
+    applyPrintOrientation(orientationEl ? orientationEl.value : 'auto');
     window.print();
   }
 

@@ -83,7 +83,7 @@
           <i data-lucide="log-out"></i> Keluar
         </button>
         <button type="button" class="nav-item version-trigger" onclick="openVersionModal()">
-          <i data-lucide="info"></i> <span>Versi Aplikasi</span> <span class="version-pill">v3.8</span>
+          <i data-lucide="info"></i> <span>Versi Aplikasi</span> <span class="version-pill">v3.9</span>
         </button>
       </div>
     </aside>
@@ -198,6 +198,11 @@
       <div id="detail-modal-body" class="modal-body"></div>
       <div class="modal-foot">
         <button class="btn btn-outline" onclick="closeModal('detail-modal')">Tutup</button>
+        <select id="detail-print-orientation" class="form-control print-orientation-select" title="Orientasi Kertas Cetak">
+          <option value="auto">Orientasi: Pilih di Print</option>
+          <option value="portrait">Orientasi: Portrait</option>
+          <option value="landscape">Orientasi: Landscape</option>
+        </select>
         <button id="btn-print-student-sheet" class="btn btn-primary" onclick="printCurrentStudentDetail()">
           <i data-lucide="printer"></i> Cetak Lembar Jawaban
         </button>

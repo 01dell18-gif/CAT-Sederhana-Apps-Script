@@ -536,9 +536,12 @@
     margin-bottom: 16px;
   }
   .print-kop img { width: 60px; height: 60px; object-fit: contain; }
-  .print-table { width: 100%; border-collapse: collapse; font-size: 12px; margin-top: 12px; }
-  .print-table th, .print-table td { border: 1px solid #374151; padding: 6px 8px; text-align: left; vertical-align: top; }
+  .print-table { width: 100%; border-collapse: collapse; font-size: 12px; margin-top: 12px; table-layout: auto; }
+  .print-table th, .print-table td { border: 1px solid #374151 !important; padding: 6px 8px; text-align: left; vertical-align: top; word-break: break-word; }
   .print-table th { background: #f3f4f6 !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  .print-table thead { display: table-header-group; }
+  .print-table tr { page-break-inside: avoid; break-inside: avoid; }
+  .print-orientation-select { width: auto; min-width: 175px; padding: 6px 10px; font-size: 0.8rem; height: 34px; }
   .print-sign { margin-top: 32px; display: flex; justify-content: flex-end; }
   .print-sign-box { text-align: center; min-width: 220px; font-size: 12px; }
 
@@ -631,6 +634,7 @@
     .card-header { padding: 10px 12px; flex-wrap: wrap; gap: 8px; }
     .card-body { padding: 12px; }
     .input, .select, .textarea { font-size: 16px; }
+    .print-orientation-select { width: 100%; min-width: 0; font-size: 0.85rem; height: 38px; }
     .login-card { padding: 26px 20px; }
     .modal-card { max-height: 88vh; }
     .modal-body { padding: 14px; }

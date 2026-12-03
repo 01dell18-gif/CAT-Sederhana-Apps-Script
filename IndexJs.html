@@ -11,6 +11,23 @@
   let cheatLog = [];
   let isExamActive = false;
   let isModalOpen = false;
+  let isNavSheetOpen = false;
+  let suppressAntiCheatUntil = 0;
+  let antiCheatBound = false;
+  let blurCheckTimer = null;
+
+  function isMobileDevice() {
+    return window.matchMedia('(max-width: 900px), (pointer: coarse)').matches ||
+      /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent);
+  }
+
+  function markInternalUiInteraction(durationMs = 1200) {
+    suppressAntiCheatUntil = Math.max(suppressAntiCheatUntil, Date.now() + durationMs);
+  }
+
+  function isAntiCheatSuppressed() {
+    return !isExamActive || isModalOpen || isNavSheetOpen || Date.now() < suppressAntiCheatUntil;
+  }
 
   window.addEventListener('load', () => {
     lucide.createIcons();
@@ -319,17 +336,22 @@
     document.getElementById('btn-submit').disabled = notReady;
     const mSubmit = document.getElementById('m-btn-submit');
     if (mSubmit) mSubmit.disabled = notReady;
+    const mNavAnswered = document.getElementById('m-nav-answered');
+    if (mNavAnswered) mNavAnswered.innerText = `${answeredCount}/${questionsData.length}`;
   }
 
   function toggleMobileNavSheet(open) {
     const sheet = document.getElementById('mobile-nav-sheet');
     if (!sheet) return;
+    markInternalUiInteraction(1200);
+    isNavSheetOpen = !!open;
     if (open) {
       renderNavGrid();
       sheet.classList.remove('hidden');
       lucide.createIcons();
     } else {
       sheet.classList.add('hidden');
+      markInternalUiInteraction(800);
     }
   }
 
@@ -365,8 +387,9 @@
 
   function closePopupModal() {
     document.getElementById('alert-modal').classList.add('hidden');
+    markInternalUiInteraction(800);
 
-    if (isExamActive) {
+    if (isExamActive && !isMobileDevice()) {
       requestFullScreenMode();
     }
 
@@ -377,28 +400,46 @@
 
   /* Anti Kecurangan Guard */
   function setupAntiCheatGuard() {
+    if (antiCheatBound) return;
+    antiCheatBound = true;
+
+    ['mobile-exam-bar', 'mobile-nav-sheet', 'screen-exam'].forEach(elId => {
+      const el = document.getElementById(elId);
+      if (!el) return;
+      el.addEventListener('pointerdown', () => markInternalUiInteraction(1200), true);
+      el.addEventListener('touchstart', () => markInternalUiInteraction(1200), { capture: true, passive: true });
+    });
+
     document.addEventListener('visibilitychange', () => {
-      if (!isExamActive || isModalOpen) return;
+      if (isAntiCheatSuppressed()) return;
       if (document.hidden) {
         triggerCheatViolation('Meninggalkan halaman / berpindah aplikasi.');
       }
     });
 
     window.addEventListener('blur', () => {
-      if (!isExamActive || isModalOpen) return;
-      triggerCheatViolation('Fokus layar hilang (klik di luar aplikasi / split screen).');
+      if (isAntiCheatSuppressed()) return;
+      clearTimeout(blurCheckTimer);
+      blurCheckTimer = setTimeout(() => {
+        if (isAntiCheatSuppressed()) return;
+        if (!document.hasFocus() || document.hidden) {
+          triggerCheatViolation('Fokus layar hilang (klik di luar aplikasi / split screen).');
+        }
+      }, 280);
     });
 
     window.addEventListener('resize', () => {
-      if (!isExamActive || isModalOpen) return;
+      if (isAntiCheatSuppressed()) return;
       const ratio = window.innerHeight / window.screen.height;
-      if (ratio < 0.75) {
+      const minRatio = isMobileDevice() ? 0.55 : 0.75;
+      if (ratio < minRatio) {
         triggerCheatViolation('Ukuran layar tidak valid (Terdeteksi Layar Terbelah / Split-Screen).');
       }
     });
   }
 
   function requestFullScreenMode() {
+    if (isMobileDevice()) return;
     const elem = document.documentElement;
     if (elem.requestFullscreen) {
       elem.requestFullscreen().catch(() => {});
@@ -426,9 +467,42 @@
   }
 
   function confirmSubmitExam() {
-    if (confirm('Apakah Anda yakin ingin menyelesaikan ujian ini?')) {
-      autoSubmitExam('Selesai Normal');
+    markInternalUiInteraction(1200);
+    isModalOpen = true;
+    const answeredCount = Object.keys(userAnswers).filter(k => {
+      const ans = userAnswers[k];
+      return Array.isArray(ans) ? ans.length > 0 : !!ans;
+    }).length;
+    const descEl = document.getElementById('confirm-modal-desc');
+    if (descEl) {
+      descEl.innerText = `Anda telah menjawab ${answeredCount} dari ${questionsData.length} soal.\nApakah Anda yakin ingin menyelesaikan ujian ini?`;
     }
+    const modal = document.getElementById('confirm-modal');
+    if (modal) modal.classList.remove('hidden');
+    lucide.createIcons();
+  }
+
+  function openConfirmFromMobileSheet() {
+    toggleMobileNavSheet(false);
+    confirmSubmitExam();
+  }
+
+  function closeConfirmModal() {
+    const modal = document.getElementById('confirm-modal');
+    if (modal) modal.classList.add('hidden');
+    markInternalUiInteraction(800);
+    if (isExamActive && !isMobileDevice()) {
+      requestFullScreenMode();
+    }
+    setTimeout(() => {
+      isModalOpen = false;
+    }, 400);
+  }
+
+  function confirmSubmitAction() {
+    const modal = document.getElementById('confirm-modal');
+    if (modal) modal.classList.add('hidden');
+    autoSubmitExam('Selesai Normal');
   }
 
   function autoSubmitExam(cheatStatus) {
@@ -480,6 +554,7 @@
       document.getElementById(s).classList.add('hidden');
     });
     document.getElementById(id).classList.remove('hidden');
+    document.body.classList.toggle('exam-mode', id === 'screen-exam');
 
     const homeNav = document.getElementById('mobile-home-nav');
     const examBar = document.getElementById('mobile-exam-bar');
@@ -489,6 +564,7 @@
     if (examBar) {
       examBar.classList.toggle('hidden', id !== 'screen-exam');
     }
+    isNavSheetOpen = false;
     toggleMobileNavSheet(false);
     lucide.createIcons();
   }
