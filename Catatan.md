@@ -415,3 +415,12 @@ cmd.exe /c npx @google/clasp deploy -i AKfycbzmcrccT64CmDy5hcSJB_vcCN4BhNQuHwEcw
 - **Proteksi Ganda Server-Side:**
   - `getExamQuestions(studentName, studentClass)` dan `submitAnswers(payload)` memvalidasi ulang `hasStudentCompletedExam_(ss, studentName, studentClass)` di server agar murid tidak bisa mengerjakan ulang meskipun membuka tab sebelum submit.
   - Jika admin menghapus/mereset hasil murid melalui Dashboard Admin, nama murid otomatis muncul kembali di dropdown `Nama Murid`.
+
+---
+
+## 12. Pembaruan Versi `v3.5` — Navigasi Lintas Menu Admin Tanpa Layar Login Ulang
+
+- **Penyebab Sebelumnya:** Elemen `#login-screen` tampil secara default di 4 halaman Admin dan verifikasi sesi menunggu `window.load` + memanggil `adminLogin` sebelum membuka `#app-shell`, sehingga muncul layar *Memverifikasi...* setiap kali berpindah menu.
+- **Perbaikan:**
+  - `#login-screen` disembunyikan secara default (`class="login-wrapper hidden"`) pada [`AdminMonitoring.html`](file:///d:/Downloads/Share-DKV%20F/COBA/3.%20CAT%20Sederhana/AdminMonitoring.html), [`AdminSoal.html`](file:///d:/Downloads/Share-DKV%20F/COBA/3.%20CAT%20Sederhana/AdminSoal.html), [`AdminMurid.html`](file:///d:/Downloads/Share-DKV%20F/COBA/3.%20CAT%20Sederhana/AdminMurid.html), dan [`AdminCetak.html`](file:///d:/Downloads/Share-DKV%20F/COBA/3.%20CAT%20Sederhana/AdminCetak.html).
+  - [`AdminCommonJs.html`](file:///d:/Downloads/Share-DKV%20F/COBA/3.%20CAT%20Sederhana/AdminCommonJs.html) menjalankan `bootstrapAdminView()` secara sinkron: jika sesi admin tersimpan, langsung masuk ke `#app-shell` (beserta cache header `cat_admin_settings`) dan memuat data via 1x RPC `adminGetDashboardData(adminPass)`; hanya menampilkan `#login-screen` bila belum login atau sesi/password tidak lagi valid.
