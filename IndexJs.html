@@ -262,13 +262,10 @@
     });
 
     document.getElementById('btn-prev').disabled = index === 0;
-    document.getElementById('btn-next').disabled = index === questionsData.length - 1;
     const mPrev = document.getElementById('m-btn-prev');
-    const mNext = document.getElementById('m-btn-next');
     const mNavLabel = document.getElementById('m-nav-label');
     if (mPrev) mPrev.disabled = index === 0;
-    if (mNext) mNext.disabled = index === questionsData.length - 1;
-    if (mNavLabel) mNavLabel.innerText = `Soal ${index + 1}/${questionsData.length}`;
+    if (mNavLabel) mNavLabel.innerText = `${index + 1}/${questionsData.length}`;
 
     renderNavGrid();
     checkSubmitRequirement();
@@ -326,6 +323,44 @@
     });
   }
 
+  function isAllQuestionsAnswered() {
+    if (!questionsData || questionsData.length === 0) return false;
+    const answeredCount = Object.keys(userAnswers).filter(k => {
+      const ans = userAnswers[k];
+      return Array.isArray(ans) ? ans.length > 0 : !!ans;
+    }).length;
+    return answeredCount >= questionsData.length;
+  }
+
+  function updateNextOrSubmitButtons() {
+    const allAnswered = isAllQuestionsAnswered();
+    const isLast = currentIndex === questionsData.length - 1;
+
+    [document.getElementById('btn-next'), document.getElementById('m-btn-next')].forEach(btn => {
+      if (!btn) return;
+      if (allAnswered) {
+        btn.disabled = false;
+        btn.classList.remove('btn-primary');
+        btn.classList.add('btn-success');
+        btn.innerHTML = '<i data-lucide="check-circle"></i><span>Selesai Ujian</span>';
+      } else {
+        btn.disabled = isLast;
+        btn.classList.remove('btn-success');
+        btn.classList.add('btn-primary');
+        btn.innerHTML = '<span>Berikutnya</span><i data-lucide="chevron-right"></i>';
+      }
+    });
+    lucide.createIcons();
+  }
+
+  function handleNextOrSubmit() {
+    if (isAllQuestionsAnswered()) {
+      confirmSubmitExam();
+    } else {
+      changeQuestion(1);
+    }
+  }
+
   function checkSubmitRequirement() {
     const answeredCount = Object.keys(userAnswers).filter(k => {
       const ans = userAnswers[k];
@@ -338,6 +373,8 @@
     if (mSubmit) mSubmit.disabled = notReady;
     const mNavAnswered = document.getElementById('m-nav-answered');
     if (mNavAnswered) mNavAnswered.innerText = `${answeredCount}/${questionsData.length}`;
+
+    updateNextOrSubmitButtons();
   }
 
   function toggleMobileNavSheet(open) {

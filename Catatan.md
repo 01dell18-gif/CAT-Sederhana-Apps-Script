@@ -475,3 +475,13 @@ cmd.exe /c npx @google/clasp deploy -i AKfycbzmcrccT64CmDy5hcSJB_vcCN4BhNQuHwEcw
   - `requestFullScreenMode()` otomatis dilewati ketika `isMobileDevice()` bernilai `true` sehingga tampilan ujian di ponsel tidak mengecil/zoom-out dan tidak memicu peringatan `blur` saat masuk mode full-screen di dalam iframe Google Apps Script.
   - Breakpoint responsif diperluas ke `@media (max-width: 900px)` agar mode mobile aktif konsisten di layar ponsel, lengkap dengan pill progres terjawab (`#m-nav-answered`), grid nomor 5 kolom (`#m-nav-grid-container`), keterangan warna, dan konfirmasi in-page `#confirm-modal` (menggantikan `window.confirm()`).
   - Menambahkan `isNavSheetOpen`, `suppressAntiCheatUntil`, `markInternalUiInteraction()`, `isAntiCheatSuppressed()`, serta debounce `blur` (`280ms`) dan guard sentuh internal pada `#mobile-exam-bar`, `#mobile-nav-sheet`, dan `#screen-exam` sehingga mengetuk navigasi bawah maupun memilih nomor soal tujuan **tidak dihitung sebagai pelanggaran**.
+
+---
+
+## 17. Pembaruan Versi `v3.10` — Perbaikan Lebar Navigasi Mobile & Tombol Selesai Ujian Otomatis
+
+- **Navigasi Bawah Ujian Anti-Terpotong ([Index.html](file:///d:/Downloads/Share-DKV%20F/COBA/3.%20CAT%20Sederhana/Index.html), [IndexCss.html](file:///d:/Downloads/Share-DKV%20F/COBA/3.%20CAT%20Sederhana/IndexCss.html)):**
+  - `.mobile-exam-bar` menggunakan `grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr)` dengan `width: 100%`, `max-width: 100vw`, label ringkas `X/Y` pada `#m-nav-label`, serta `@media (max-width: 360px)` yang menyembunyikan `.mobile-nav-pill` pada layar sangat sempit agar tombol **Sebelumnya** dan **Berikutnya** tidak terpotong di kanan layar.
+- **Tombol Berikutnya Menjadi Selesai Ujian Saat Semua Soal Terjawab ([Index.html](file:///d:/Downloads/Share-DKV%20F/COBA/3.%20CAT%20Sederhana/Index.html), [IndexJs.html](file:///d:/Downloads/Share-DKV%20F/COBA/3.%20CAT%20Sederhana/IndexJs.html)):**
+  - Menambahkan `isAllQuestionsAnswered()`, `updateNextOrSubmitButtons()`, dan `handleNextOrSubmit()` yang dipanggil oleh `#btn-next` (desktop) dan `#m-btn-next` (mobile).
+  - Ketika jumlah soal terjawab sama dengan total soal, kedua tombol otomatis berubah menjadi tombol hijau (`btn-success`) berlabel **Selesai Ujian** dan langsung membuka konfirmasi `#confirm-modal` saat diklik.

@@ -95,8 +95,8 @@
             <button id="btn-prev" class="btn btn-primary" onclick="changeQuestion(-1)">
               <i data-lucide="chevron-left"></i> Sebelumnya
             </button>
-            <button id="btn-next" class="btn btn-primary" onclick="changeQuestion(1)">
-              Berikutnya <i data-lucide="chevron-right"></i>
+            <button id="btn-next" class="btn btn-primary" onclick="handleNextOrSubmit()">
+              <span>Berikutnya</span> <i data-lucide="chevron-right"></i>
             </button>
           </div>
         </div>
@@ -176,15 +176,15 @@
   <!-- Mobile Bottom Action Bar (Saat Ujian Berlangsung) -->
   <div id="mobile-exam-bar" class="mobile-exam-bar hidden">
     <button id="m-btn-prev" type="button" class="btn btn-primary" onclick="changeQuestion(-1)">
-      <i data-lucide="chevron-left"></i> Sebelumnya
+      <i data-lucide="chevron-left"></i><span>Sebelumnya</span>
     </button>
     <button id="m-nav-trigger" type="button" class="mobile-nav-trigger" onclick="toggleMobileNavSheet(true)">
       <i data-lucide="layout-grid"></i>
-      <span id="m-nav-label">Soal 1/1</span>
+      <span id="m-nav-label">1/1</span>
       <span id="m-nav-answered" class="mobile-nav-pill">0/1</span>
     </button>
-    <button id="m-btn-next" type="button" class="btn btn-primary" onclick="changeQuestion(1)">
-      Berikutnya <i data-lucide="chevron-right"></i>
+    <button id="m-btn-next" type="button" class="btn btn-primary" onclick="handleNextOrSubmit()">
+      <span>Berikutnya</span><i data-lucide="chevron-right"></i>
     </button>
   </div>
 
