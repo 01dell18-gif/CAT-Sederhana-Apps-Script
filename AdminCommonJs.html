@@ -3,8 +3,17 @@
   const SESSION_TS_KEY = 'cat_admin_pass_ts';
   const SETTINGS_CACHE_KEY = 'cat_admin_settings';
   const SESSION_TTL_MS = 4 * 60 * 60 * 1000;
-  const APP_VERSION = 'v3.10';
+  const APP_VERSION = 'v3.11';
   const VERSION_HISTORY = [
+    {
+      version: 'v3.11',
+      date: '3 Des 2026',
+      title: 'Pemisahan File Login Admin & Pembersihan Teks Bantuan',
+      changes: [
+        'Memisahkan kode tampilan login Admin ke file tersendiri (AdminLogin.html) yang disematkan di seluruh halaman Dashboard Admin.',
+        'Menghilangkan keterangan "Password diambil dari sheet Admin..." dari formulir login Admin agar tampilan lebih bersih.'
+      ]
+    },
     {
       version: 'v3.10',
       date: '3 Des 2026',

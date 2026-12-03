@@ -10,38 +10,7 @@
 </head>
 <body>
 
-  <!-- SCREEN 1: LOGIN ADMIN -->
-  <div id="login-screen" class="login-wrapper hidden">
-    <div class="login-card">
-      <div class="login-badge">
-        <i data-lucide="shield-check" style="width: 22px; height: 22px;"></i>
-      </div>
-      <h2 style="text-align: center; font-size: 1.15rem; font-weight: 600; margin-bottom: 4px;">Admin CAT</h2>
-      <p style="text-align: center; font-size: 0.82rem; color: var(--text-muted); margin-bottom: 22px;">
-        Masuk untuk mengakses Monitoring Ujian.
-      </p>
-
-      <form onsubmit="handleAdminLogin(event)">
-        <div class="form-group">
-          <label for="admin-password-input">Password Admin</label>
-          <div style="display: flex; gap: 8px;">
-            <input type="password" id="admin-password-input" class="form-control" placeholder="Masukkan password" required>
-            <button type="button" class="btn btn-outline" onclick="togglePasswordVisibility()" title="Lihat Password">
-              <i id="eye-icon" data-lucide="eye"></i>
-            </button>
-          </div>
-          <p style="font-size: 0.74rem; color: var(--text-muted); margin-top: 6px;">
-            Password diambil dari sheet <code>Admin</code> (terpisah dari password ujian murid).
-          </p>
-        </div>
-
-        <button id="btn-admin-login" type="submit" class="btn btn-primary" style="width: 100%; padding: 10px;">
-          <i data-lucide="log-in"></i> Masuk Dashboard
-        </button>
-      </form>
-      <p id="login-error-msg" class="hidden" style="color: var(--danger-text); font-size: 0.82rem; margin-top: 12px; text-align: center; font-weight: 500;"></p>
-    </div>
-  </div>
+  <?!= include('AdminLogin'); ?>
 
   <div id="sidebar-backdrop" class="hidden" onclick="toggleSidebar(false)" style="position:fixed;inset:0;background:rgba(17,24,39,0.35);z-index:190;"></div>
 
@@ -83,7 +52,7 @@
           <i data-lucide="log-out"></i> Keluar
         </button>
         <button type="button" class="nav-item version-trigger" onclick="openVersionModal()">
-          <i data-lucide="info"></i> <span>Versi Aplikasi</span> <span class="version-pill">v3.10</span>
+          <i data-lucide="info"></i> <span>Versi Aplikasi</span> <span class="version-pill">v3.11</span>
         </button>
       </div>
     </aside>

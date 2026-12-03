@@ -485,3 +485,11 @@ cmd.exe /c npx @google/clasp deploy -i AKfycbzmcrccT64CmDy5hcSJB_vcCN4BhNQuHwEcw
 - **Tombol Berikutnya Menjadi Selesai Ujian Saat Semua Soal Terjawab ([Index.html](file:///d:/Downloads/Share-DKV%20F/COBA/3.%20CAT%20Sederhana/Index.html), [IndexJs.html](file:///d:/Downloads/Share-DKV%20F/COBA/3.%20CAT%20Sederhana/IndexJs.html)):**
   - Menambahkan `isAllQuestionsAnswered()`, `updateNextOrSubmitButtons()`, dan `handleNextOrSubmit()` yang dipanggil oleh `#btn-next` (desktop) dan `#m-btn-next` (mobile).
   - Ketika jumlah soal terjawab sama dengan total soal, kedua tombol otomatis berubah menjadi tombol hijau (`btn-success`) berlabel **Selesai Ujian** dan langsung membuka konfirmasi `#confirm-modal` saat diklik.
+
+---
+
+## 18. Pembaruan Versi `v3.11` — Pemisahan File Login Admin (`AdminLogin.html`)
+
+- **Komponen Login Terpisah ([AdminLogin.html](file:///d:/Downloads/Share-DKV%20F/COBA/3.%20CAT%20Sederhana/AdminLogin.html)):**
+  - Blok `#login-screen` yang sebelumnya duplikat di 4 file menu Admin kini dipisahkan menjadi file HTML tersendiri [`AdminLogin.html`](file:///d:/Downloads/Share-DKV%20F/COBA/3.%20CAT%20Sederhana/AdminLogin.html) dan dipanggil menggunakan `<?!= include('AdminLogin'); ?>` di [`AdminMonitoring.html`](file:///d:/Downloads/Share-DKV%20F/COBA/3.%20CAT%20Sederhana/AdminMonitoring.html), [`AdminSoal.html`](file:///d:/Downloads/Share-DKV%20F/COBA/3.%20CAT%20Sederhana/AdminSoal.html), [`AdminMurid.html`](file:///d:/Downloads/Share-DKV%20F/COBA/3.%20CAT%20Sederhana/AdminMurid.html), dan [`AdminCetak.html`](file:///d:/Downloads/Share-DKV%20F/COBA/3.%20CAT%20Sederhana/AdminCetak.html).
+  - Menghilangkan baris keterangan *"Password diambil dari sheet Admin (terpisah dari password ujian murid)."* agar tampilan kartu login lebih ringkas dan bersih.
