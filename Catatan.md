@@ -493,3 +493,13 @@ cmd.exe /c npx @google/clasp deploy -i AKfycbzmcrccT64CmDy5hcSJB_vcCN4BhNQuHwEcw
 - **Komponen Login Terpisah ([AdminLogin.html](file:///d:/Downloads/Share-DKV%20F/COBA/3.%20CAT%20Sederhana/AdminLogin.html)):**
   - Blok `#login-screen` yang sebelumnya duplikat di 4 file menu Admin kini dipisahkan menjadi file HTML tersendiri [`AdminLogin.html`](file:///d:/Downloads/Share-DKV%20F/COBA/3.%20CAT%20Sederhana/AdminLogin.html) dan dipanggil menggunakan `<?!= include('AdminLogin'); ?>` di [`AdminMonitoring.html`](file:///d:/Downloads/Share-DKV%20F/COBA/3.%20CAT%20Sederhana/AdminMonitoring.html), [`AdminSoal.html`](file:///d:/Downloads/Share-DKV%20F/COBA/3.%20CAT%20Sederhana/AdminSoal.html), [`AdminMurid.html`](file:///d:/Downloads/Share-DKV%20F/COBA/3.%20CAT%20Sederhana/AdminMurid.html), dan [`AdminCetak.html`](file:///d:/Downloads/Share-DKV%20F/COBA/3.%20CAT%20Sederhana/AdminCetak.html).
   - Menghilangkan baris keterangan *"Password diambil dari sheet Admin (terpisah dari password ujian murid)."* agar tampilan kartu login lebih ringkas dan bersih.
+
+---
+
+## 19. Pembaruan Versi `v3.12` — Navigasi Kembali ke Menu Utama di Halaman Login Admin
+
+- **Parameter Template `include(filename, params)` ([Code.gs](file:///d:/Downloads/Share-DKV%20F/COBA/3.%20CAT%20Sederhana/Code.gs)):**
+  - Fungsi `include` kini mendukung objek `params` untuk meneruskan `appUrl` secara dinamis ke [`AdminLogin.html`](file:///d:/Downloads/Share-DKV%20F/COBA/3.%20CAT%20Sederhana/AdminLogin.html).
+- **Menu Bawah & Tautan Kembali ke Beranda ([AdminLogin.html](file:///d:/Downloads/Share-DKV%20F/COBA/3.%20CAT%20Sederhana/AdminLogin.html), [AdminCss.html](file:///d:/Downloads/Share-DKV%20F/COBA/3.%20CAT%20Sederhana/AdminCss.html)):**
+  - Menambahkan `.login-back-link` (**Kembali ke Menu Utama**) di bawah tombol masuk Admin.
+  - Pada tampilan mobile (`<= 900px`), `.login-bottom-nav` menampilkan bar navigasi tetap 2 kolom (**Beranda** | **Admin**) agar pengguna bisa langsung kembali ke halaman awal murid.

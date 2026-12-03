@@ -4,7 +4,14 @@
  * ============================================================================
  */
 
-function include(filename) {
+function include(filename, params) {
+  if (params && typeof params === 'object') {
+    const template = HtmlService.createTemplateFromFile(filename);
+    Object.keys(params).forEach(key => {
+      template[key] = params[key];
+    });
+    return template.evaluate().getContent();
+  }
   return HtmlService.createHtmlOutputFromFile(filename).getContent();
 }
 

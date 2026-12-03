@@ -3,8 +3,17 @@
   const SESSION_TS_KEY = 'cat_admin_pass_ts';
   const SETTINGS_CACHE_KEY = 'cat_admin_settings';
   const SESSION_TTL_MS = 4 * 60 * 60 * 1000;
-  const APP_VERSION = 'v3.11';
+  const APP_VERSION = 'v3.12';
   const VERSION_HISTORY = [
+    {
+      version: 'v3.12',
+      date: '3 Des 2026',
+      title: 'Navigasi Kembali ke Menu Utama pada Halaman Login Admin',
+      changes: [
+        'Menambahkan tautan Kembali ke Menu Utama di bagian bawah kartu login Admin.',
+        'Menambahkan bottom navigation bar khusus layar login mobile (Beranda | Admin) untuk kembali ke halaman utama murid dengan cepat.'
+      ]
+    },
     {
       version: 'v3.11',
       date: '3 Des 2026',

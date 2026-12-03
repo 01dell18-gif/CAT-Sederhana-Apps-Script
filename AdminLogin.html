@@ -25,5 +25,21 @@
         </button>
       </form>
       <p id="login-error-msg" class="hidden" style="color: var(--danger-text); font-size: 0.82rem; margin-top: 12px; text-align: center; font-weight: 500;"></p>
+      <div class="login-back-wrap">
+        <a class="login-back-link" href="<?= appUrl ?>" target="_top">
+          <i data-lucide="arrow-left"></i> Kembali ke Menu Utama
+        </a>
+      </div>
     </div>
+
+    <nav class="login-bottom-nav" aria-label="Navigasi Login Mobile">
+      <a class="mobile-bottom-item" href="<?= appUrl ?>" target="_top">
+        <i data-lucide="home"></i>
+        <span>Beranda</span>
+      </a>
+      <span class="mobile-bottom-item active" aria-current="page">
+        <i data-lucide="shield-check"></i>
+        <span>Admin</span>
+      </span>
+    </nav>
   </div>
