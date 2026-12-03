@@ -83,7 +83,7 @@
           <i data-lucide="log-out"></i> Keluar
         </button>
         <button type="button" class="nav-item version-trigger" onclick="openVersionModal()">
-          <i data-lucide="info"></i> <span>Versi Aplikasi</span> <span class="version-pill">v3.7</span>
+          <i data-lucide="info"></i> <span>Versi Aplikasi</span> <span class="version-pill">v3.8</span>
         </button>
       </div>
     </aside>
@@ -180,6 +180,29 @@
         </div>
       </div>
     </main>
+
+    <nav class="mobile-bottom-nav" aria-label="Navigasi Admin Mobile">
+      <a class="mobile-bottom-item" href="<?= appUrl ?>?page=admin-monitoring" target="_top">
+        <i data-lucide="activity"></i>
+        <span>Monitoring</span>
+      </a>
+      <a class="mobile-bottom-item" href="<?= appUrl ?>?page=admin-soal" target="_top">
+        <i data-lucide="file-plus-2"></i>
+        <span>Soal</span>
+      </a>
+      <a class="mobile-bottom-item active" href="<?= appUrl ?>?page=admin-murid" target="_top">
+        <i data-lucide="users"></i>
+        <span>Murid</span>
+      </a>
+      <a class="mobile-bottom-item" href="<?= appUrl ?>?page=admin-cetak" target="_top">
+        <i data-lucide="printer"></i>
+        <span>Cetak</span>
+      </a>
+      <button type="button" class="mobile-bottom-item" onclick="toggleSidebar(true)">
+        <i data-lucide="menu"></i>
+        <span>Menu</span>
+      </button>
+    </nav>
   </div>
 
   <!-- MODAL: EDIT MURID -->

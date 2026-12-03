@@ -246,6 +246,12 @@
 
     document.getElementById('btn-prev').disabled = index === 0;
     document.getElementById('btn-next').disabled = index === questionsData.length - 1;
+    const mPrev = document.getElementById('m-btn-prev');
+    const mNext = document.getElementById('m-btn-next');
+    const mNavLabel = document.getElementById('m-nav-label');
+    if (mPrev) mPrev.disabled = index === 0;
+    if (mNext) mNext.disabled = index === questionsData.length - 1;
+    if (mNavLabel) mNavLabel.innerText = `Soal ${index + 1}/${questionsData.length}`;
 
     renderNavGrid();
     checkSubmitRequirement();
@@ -274,22 +280,32 @@
   }
 
   function renderNavGrid() {
-    const container = document.getElementById('nav-grid-container');
-    container.innerHTML = '';
+    const containers = [
+      { el: document.getElementById('nav-grid-container'), closeSheet: false },
+      { el: document.getElementById('m-nav-grid-container'), closeSheet: true }
+    ];
 
-    questionsData.forEach((q, idx) => {
-      const btn = document.createElement('button');
-      btn.className = 'nav-btn';
-      btn.innerText = idx + 1;
+    containers.forEach(target => {
+      if (!target.el) return;
+      target.el.innerHTML = '';
 
-      const ans = userAnswers[idx];
-      const isAnswered = Array.isArray(ans) ? ans.length > 0 : !!ans;
+      questionsData.forEach((q, idx) => {
+        const btn = document.createElement('button');
+        btn.className = 'nav-btn';
+        btn.innerText = idx + 1;
 
-      if (isAnswered) btn.classList.add('answered');
-      if (idx === currentIndex) btn.classList.add('active');
+        const ans = userAnswers[idx];
+        const isAnswered = Array.isArray(ans) ? ans.length > 0 : !!ans;
 
-      btn.onclick = () => renderQuestion(idx);
-      container.appendChild(btn);
+        if (isAnswered) btn.classList.add('answered');
+        if (idx === currentIndex) btn.classList.add('active');
+
+        btn.onclick = () => {
+          renderQuestion(idx);
+          if (target.closeSheet) toggleMobileNavSheet(false);
+        };
+        target.el.appendChild(btn);
+      });
     });
   }
 
@@ -299,7 +315,37 @@
       return Array.isArray(ans) ? ans.length > 0 : !!ans;
     }).length;
 
-    document.getElementById('btn-submit').disabled = answeredCount < questionsData.length;
+    const notReady = answeredCount < questionsData.length;
+    document.getElementById('btn-submit').disabled = notReady;
+    const mSubmit = document.getElementById('m-btn-submit');
+    if (mSubmit) mSubmit.disabled = notReady;
+  }
+
+  function toggleMobileNavSheet(open) {
+    const sheet = document.getElementById('mobile-nav-sheet');
+    if (!sheet) return;
+    if (open) {
+      renderNavGrid();
+      sheet.classList.remove('hidden');
+      lucide.createIcons();
+    } else {
+      sheet.classList.add('hidden');
+    }
+  }
+
+  function showScheduleInfoPopup() {
+    const mapel = appSettings.mapel || 'Ujian Online';
+    const durasi = appSettings.timer ? `${appSettings.timer} Menit` : '-';
+    showCustomPopup(
+      'Informasi Jadwal Ujian',
+      `Mata Pelajaran: ${mapel}\nDurasi Ujian: ${durasi}\n\n${getFormattedScheduleInfo()}`,
+      'calendar-clock',
+      'var(--primary)'
+    );
+  }
+
+  function goHomeScreen() {
+    window.scrollTo({ top: 0, behavior: 'smooth' });
   }
 
   /* Penanganan Popup Modal Universal */
@@ -434,5 +480,16 @@
       document.getElementById(s).classList.add('hidden');
     });
     document.getElementById(id).classList.remove('hidden');
+
+    const homeNav = document.getElementById('mobile-home-nav');
+    const examBar = document.getElementById('mobile-exam-bar');
+    if (homeNav) {
+      homeNav.classList.toggle('hidden', id === 'screen-exam' || id === 'screen-loading');
+    }
+    if (examBar) {
+      examBar.classList.toggle('hidden', id !== 'screen-exam');
+    }
+    toggleMobileNavSheet(false);
+    lucide.createIcons();
   }
 </script>

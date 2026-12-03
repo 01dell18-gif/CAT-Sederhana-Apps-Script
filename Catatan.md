@@ -450,3 +450,15 @@ cmd.exe /c npx @google/clasp deploy -i AKfycbzmcrccT64CmDy5hcSJB_vcCN4BhNQuHwEcw
 - **Menu Halaman Awal Murid & Popup Versi Aplikasi:**
   - Seluruh 4 halaman Admin memiliki tautan **Halaman Awal Murid** (`href="<?= appUrl ?>" target="_top"`) di sidebar footer serta tombol **Versi Aplikasi (`v3.7`)** tepat di bawah tombol **Keluar**.
   - [`AdminCommonJs.html`](file:///d:/Downloads/Share-DKV%20F/COBA/3.%20CAT%20Sederhana/AdminCommonJs.html) menyediakan `openVersionModal()` untuk menampilkan popup minimalis versi aktif dan riwayat pembaruan (`v3.0` s.d. `v3.7`).
+
+---
+
+## 15. Pembaruan Versi `v3.8` — Mode Mobile Responsif & Bottom Navigation Bar
+
+- **Bottom Navigation Bar Dashboard Admin ([AdminCss.html](file:///d:/Downloads/Share-DKV%20F/COBA/3.%20CAT%20Sederhana/AdminCss.html), [AdminMonitoring.html](file:///d:/Downloads/Share-DKV%20F/COBA/3.%20CAT%20Sederhana/AdminMonitoring.html), [AdminSoal.html](file:///d:/Downloads/Share-DKV%20F/COBA/3.%20CAT%20Sederhana/AdminSoal.html), [AdminMurid.html](file:///d:/Downloads/Share-DKV%20F/COBA/3.%20CAT%20Sederhana/AdminMurid.html), [AdminCetak.html](file:///d:/Downloads/Share-DKV%20F/COBA/3.%20CAT%20Sederhana/AdminCetak.html)):**
+  - Pada layar `<= 900px`, tampil `.mobile-bottom-nav` tetap di bagian bawah dengan 5 menu utama: **Monitoring**, **Soal**, **Murid**, **Cetak**, dan **Menu** (membuka sidebar untuk akses **Halaman Awal Murid**, **Ganti Password**, **Keluar**, dan **Versi Aplikasi**).
+  - Penyesuaian responsif: padding bawah konten agar tidak tertutup bottom bar, posisi toast di atas bottom bar, toolbar penuh lebar, tab jenis soal *scrollable* horizontal, tombol aksi soal 3 kolom, `.stats-grid` 2 kolom, input `16px` (`<= 640px`), serta penyembunyian bottom bar saat cetak (`@media print`).
+- **Tampilan Mobile & Bottom Bar Halaman Murid ([Code.gs](file:///d:/Downloads/Share-DKV%20F/COBA/3.%20CAT%20Sederhana/Code.gs), [Index.html](file:///d:/Downloads/Share-DKV%20F/COBA/3.%20CAT%20Sederhana/Index.html), [IndexCss.html](file:///d:/Downloads/Share-DKV%20F/COBA/3.%20CAT%20Sederhana/IndexCss.html), [IndexJs.html](file:///d:/Downloads/Share-DKV%20F/COBA/3.%20CAT%20Sederhana/IndexJs.html)):**
+  - `Code.gs` menyisipkan `template.appUrl` ke [`Index.html`](file:///d:/Downloads/Share-DKV%20F/COBA/3.%20CAT%20Sederhana/Index.html).
+  - Sebelum ujian (`<= 768px`), tampil `#mobile-home-nav` (3 menu: **Jadwal**, **Beranda**, **Admin**).
+  - Saat ujian aktif (`<= 768px`), `#mobile-home-nav` otomatis disembunyikan dan digantikan `#mobile-exam-bar` (**Sebelumnya**, **Soal X/Y**, **Berikutnya**) beserta bottom sheet `#mobile-nav-sheet` untuk memilih nomor soal dan tombol **Selesai Ujian**.

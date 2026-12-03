@@ -91,7 +91,7 @@
           <div id="question-content" class="question-box"></div>
           <div id="options-container"></div>
 
-          <div style="display: flex; justify-content: space-between; margin-top: 24px; border-top: 1px solid var(--border); padding-top: 16px;">
+          <div class="exam-desktop-actions" style="display: flex; justify-content: space-between; margin-top: 24px; border-top: 1px solid var(--border); padding-top: 16px;">
             <button id="btn-prev" class="btn btn-primary" onclick="changeQuestion(-1)">
               <i data-lucide="chevron-left"></i> Sebelumnya
             </button>
@@ -101,7 +101,7 @@
           </div>
         </div>
 
-        <div>
+        <div class="exam-nav-desktop">
           <div class="card">
             <h3 style="font-size: 1rem; margin-bottom: 12px; color: var(--text-main);">Navigasi Soal</h3>
             <div id="nav-grid-container" class="nav-grid"></div>
@@ -141,6 +141,52 @@
       <h3 id="modal-title" style="margin-bottom: 10px; color: var(--danger);">Pemberitahuan</h3>
       <p id="modal-desc" style="color: var(--text-main); margin-bottom: 20px; font-size: 0.95rem; line-height: 1.5; white-space: pre-line;"></p>
       <button id="modal-btn" class="btn btn-primary" onclick="closePopupModal()">Saya Mengerti</button>
+    </div>
+  </div>
+
+  <!-- Mobile Bottom Navigation (Halaman Awal Murid) -->
+  <nav id="mobile-home-nav" class="mobile-home-nav" aria-label="Navigasi Mobile">
+    <button type="button" class="mobile-home-item" onclick="showScheduleInfoPopup()">
+      <i data-lucide="calendar-clock"></i>
+      <span>Jadwal</span>
+    </button>
+    <button type="button" class="mobile-home-item active" onclick="goHomeScreen()">
+      <i data-lucide="home"></i>
+      <span>Beranda</span>
+    </button>
+    <a class="mobile-home-item" href="<?= appUrl ?>?page=admin" target="_top">
+      <i data-lucide="shield"></i>
+      <span>Admin</span>
+    </a>
+  </nav>
+
+  <!-- Mobile Bottom Action Bar (Saat Ujian Berlangsung) -->
+  <div id="mobile-exam-bar" class="mobile-exam-bar hidden">
+    <button id="m-btn-prev" type="button" class="btn btn-primary" onclick="changeQuestion(-1)">
+      <i data-lucide="chevron-left"></i> Sebelumnya
+    </button>
+    <button id="m-nav-trigger" type="button" class="mobile-nav-trigger" onclick="toggleMobileNavSheet(true)">
+      <i data-lucide="layout-grid"></i>
+      <span id="m-nav-label">Soal 1/1</span>
+    </button>
+    <button id="m-btn-next" type="button" class="btn btn-primary" onclick="changeQuestion(1)">
+      Berikutnya <i data-lucide="chevron-right"></i>
+    </button>
+  </div>
+
+  <!-- Mobile Bottom Sheet: Navigasi Soal & Selesai Ujian -->
+  <div id="mobile-nav-sheet" class="mobile-sheet-overlay hidden" onclick="if (event.target === this) toggleMobileNavSheet(false)">
+    <div class="mobile-sheet-card">
+      <div class="mobile-sheet-head">
+        <h3 style="font-size: 1rem; color: var(--text-main);">Navigasi Soal</h3>
+        <button type="button" class="btn" style="padding: 6px 10px; border: 1px solid var(--border); background: #fff;" onclick="toggleMobileNavSheet(false)">
+          <i data-lucide="x"></i>
+        </button>
+      </div>
+      <div id="m-nav-grid-container" class="nav-grid"></div>
+      <button id="m-btn-submit" type="button" class="btn btn-success" style="width: 100%; margin-top: 18px;" onclick="toggleMobileNavSheet(false); confirmSubmitExam();" disabled>
+        <i data-lucide="check-circle"></i> Selesai Ujian
+      </button>
     </div>
   </div>
 

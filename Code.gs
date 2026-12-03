@@ -32,7 +32,9 @@ function doGet(e) {
       .setXFrameOptionsMode(HtmlService.XFrameOptionsMode.ALLOWALL);
   }
 
-  return HtmlService.createTemplateFromFile('Index')
+  const template = HtmlService.createTemplateFromFile('Index');
+  template.appUrl = ScriptApp.getService().getUrl();
+  return template
     .evaluate()
     .setTitle('Ujian Online Sumatif')
     .addMetaTag('viewport', 'width=device-width, initial-scale=1.0')
